@@ -9,10 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$archive_slug   = get_option( 'drtalks_archive_slug', 'podcast' );
-$expert_slug    = get_option( 'drtalks_expert_slug', '' );
-$sync_schedule  = get_option( 'drtalks_sync_schedule', 'daily' );
-$next_cron      = function_exists( 'as_next_scheduled_action' )
+$drtalks_archive_slug   = get_option( 'drtalks_archive_slug', 'podcast' );
+$drtalks_expert_slug    = get_option( 'drtalks_expert_slug', '' );
+$drtalks_sync_schedule  = get_option( 'drtalks_sync_schedule', 'daily' );
+$drtalks_next_cron      = function_exists( 'as_next_scheduled_action' )
 	? as_next_scheduled_action( DrTalks_Scheduler::HOOK_SYNC_ALL, [], DrTalks_Scheduler::GROUP )
 	: false;
 ?>
@@ -33,14 +33,15 @@ $next_cron      = function_exists( 'as_next_scheduled_action' )
 						type="text"
 						id="drtalks_archive_slug"
 						name="drtalks_archive_slug"
-						value="<?php echo esc_attr( $archive_slug ); ?>"
+						value="<?php echo esc_attr( $drtalks_archive_slug ); ?>"
 						class="regular-text"
 					/>
 					<p class="description">
 						<?php
 						printf(
+							/* translators: %s: archive URL wrapped in <code> tags. */
 							esc_html__( 'Your videos will live at %s', 'drtalks-videos' ),
-							'<code>' . esc_html( home_url( '/' . $archive_slug . '/' ) ) . '</code>'
+							'<code>' . esc_html( home_url( '/' . $drtalks_archive_slug . '/' ) ) . '</code>'
 						);
 						?>
 					</p>
@@ -56,7 +57,7 @@ $next_cron      = function_exists( 'as_next_scheduled_action' )
 						type="text"
 						id="drtalks_expert_slug"
 						name="drtalks_expert_slug"
-						value="<?php echo esc_attr( $expert_slug ); ?>"
+						value="<?php echo esc_attr( $drtalks_expert_slug ); ?>"
 						class="regular-text"
 						placeholder="dr-jane-smith"
 					/>
@@ -72,16 +73,17 @@ $next_cron      = function_exists( 'as_next_scheduled_action' )
 				</th>
 				<td>
 					<select id="drtalks_sync_schedule" name="drtalks_sync_schedule">
-						<option value="daily" <?php selected( $sync_schedule, 'daily' ); ?>><?php esc_html_e( 'Daily', 'drtalks-videos' ); ?></option>
-						<option value="weekly" <?php selected( $sync_schedule, 'weekly' ); ?>><?php esc_html_e( 'Weekly', 'drtalks-videos' ); ?></option>
-						<option value="manual" <?php selected( $sync_schedule, 'manual' ); ?>><?php esc_html_e( 'Manual only', 'drtalks-videos' ); ?></option>
+						<option value="daily" <?php selected( $drtalks_sync_schedule, 'daily' ); ?>><?php esc_html_e( 'Daily', 'drtalks-videos' ); ?></option>
+						<option value="weekly" <?php selected( $drtalks_sync_schedule, 'weekly' ); ?>><?php esc_html_e( 'Weekly', 'drtalks-videos' ); ?></option>
+						<option value="manual" <?php selected( $drtalks_sync_schedule, 'manual' ); ?>><?php esc_html_e( 'Manual only', 'drtalks-videos' ); ?></option>
 					</select>
-					<?php if ( $next_cron ) : ?>
+					<?php if ( $drtalks_next_cron ) : ?>
 						<p class="description">
 							<?php
 							printf(
+								/* translators: %s: date and time of the next scheduled sync. */
 								esc_html__( 'Next scheduled sync: %s', 'drtalks-videos' ),
-								esc_html( wp_date( 'Y-m-d H:i:s', $next_cron ) )
+								esc_html( wp_date( 'Y-m-d H:i:s', $drtalks_next_cron ) )
 							);
 							?>
 						</p>
@@ -103,8 +105,8 @@ $next_cron      = function_exists( 'as_next_scheduled_action' )
 	<button
 		id="drtalks-sync-now"
 		class="button button-secondary"
-		data-expert="<?php echo esc_attr( $expert_slug ); ?>"
-		<?php echo $expert_slug ? '' : 'disabled'; ?>
+		data-expert="<?php echo esc_attr( $drtalks_expert_slug ); ?>"
+		<?php echo $drtalks_expert_slug ? '' : 'disabled'; ?>
 	>
 		<?php esc_html_e( 'Sync All Videos', 'drtalks-videos' ); ?>
 	</button>

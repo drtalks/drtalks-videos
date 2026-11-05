@@ -17,35 +17,35 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$guests = isset( $m['guests'] ) && is_array( $m['guests'] ) ? $m['guests'] : [];
-if ( empty( $guests ) ) {
+$drtalks_guests = isset( $m['guests'] ) && is_array( $m['guests'] ) ? $m['guests'] : [];
+if ( empty( $drtalks_guests ) ) {
 	return;
 }
 ?>
 <div class="drtalks-guest-bios">
 	<h2 class="drtalks-expert-heading drtalks-guest-heading">
-		<?php echo esc_html( _n( 'Guest', 'Guests', count( $guests ), 'drtalks-videos' ) ); ?>
+		<?php echo esc_html( _n( 'Guest', 'Guests', count( $drtalks_guests ), 'drtalks-videos' ) ); ?>
 	</h2>
-	<?php foreach ( $guests as $guest ) : ?>
-		<?php if ( empty( $guest['name'] ) ) { continue; } ?>
+	<?php foreach ( $drtalks_guests as $drtalks_guest ) : ?>
+		<?php if ( empty( $drtalks_guest['name'] ) ) { continue; } ?>
 	<div class="drtalks-expert-card drtalks-guest-card">
-		<?php if ( ! empty( $guest['photo_url'] ) ) : ?>
-		<img src="<?php echo esc_url( $guest['photo_url'] ); ?>" alt="<?php echo esc_attr( $guest['name'] ); ?>" class="drtalks-expert-photo">
+		<?php if ( ! empty( $drtalks_guest['photo_url'] ) ) : ?>
+		<img src="<?php echo esc_url( $drtalks_guest['photo_url'] ); ?>" alt="<?php echo esc_attr( $drtalks_guest['name'] ); ?>" class="drtalks-expert-photo">
 		<?php endif; ?>
 		<div class="drtalks-expert-info">
-			<p class="drtalks-expert-name"><?php echo esc_html( $guest['name'] ); ?></p>
-			<?php if ( ! empty( $guest['title'] ) ) : ?>
-			<p class="drtalks-expert-title"><?php echo esc_html( $guest['title'] ); ?></p>
+			<p class="drtalks-expert-name"><?php echo esc_html( $drtalks_guest['name'] ); ?></p>
+			<?php if ( ! empty( $drtalks_guest['title'] ) ) : ?>
+			<p class="drtalks-expert-title"><?php echo esc_html( $drtalks_guest['title'] ); ?></p>
 			<?php endif; ?>
-			<?php if ( ! empty( $guest['credentials'] ) ) : ?>
-			<p class="drtalks-expert-credentials"><?php echo esc_html( $guest['credentials'] ); ?></p>
+			<?php if ( ! empty( $drtalks_guest['credentials'] ) ) : ?>
+			<p class="drtalks-expert-credentials"><?php echo esc_html( $drtalks_guest['credentials'] ); ?></p>
 			<?php endif; ?>
-			<?php if ( ! empty( $guest['bio'] ) ) : ?>
-			<div class="drtalks-expert-bio-text"><?php echo nl2br( esc_html( $guest['bio'] ) ); ?></div>
+			<?php if ( ! empty( $drtalks_guest['bio'] ) ) : ?>
+			<div class="drtalks-expert-bio-text"><?php echo nl2br( esc_html( $drtalks_guest['bio'] ) ); ?></div>
 			<?php endif; ?>
-			<?php if ( ! empty( $guest['slug'] ) ) : ?>
-			<a href="<?php echo esc_url( 'https://drtalks.com/experts/' . rawurlencode( $guest['slug'] ) ); ?>" class="drtalks-expert-profile-link" target="_blank" rel="noopener noreferrer">
-				<?php printf( esc_html__( 'More from %s on DrTalks', 'drtalks-videos' ), esc_html( $guest['name'] ) ); ?>
+			<?php if ( ! empty( $drtalks_guest['slug'] ) ) : ?>
+			<a href="<?php echo esc_url( 'https://drtalks.com/experts/' . rawurlencode( $drtalks_guest['slug'] ) ); ?>" class="drtalks-expert-profile-link" target="_blank" rel="noopener noreferrer">
+				<?php /* translators: %s: guest name. */ printf( esc_html__( 'More from %s on DrTalks', 'drtalks-videos' ), esc_html( $drtalks_guest['name'] ) ); ?>
 			</a>
 			<?php endif; ?>
 		</div>

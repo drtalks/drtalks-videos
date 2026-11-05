@@ -33,7 +33,7 @@ function drtalks_embed_url_with_time( string $embed_url ): string {
 	if ( ! $embed_url || ! isset( $_GET['t'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only deep link.
 		return $embed_url;
 	}
-	$t = absint( wp_unslash( $_GET['t'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$t = absint( wp_unslash( $_GET['t'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only deep link, cast to int.
 	return $t > 0 ? add_query_arg( 't', $t, $embed_url ) : $embed_url;
 }
 
@@ -532,6 +532,65 @@ function drtalks_render_block_video( string $slug, array $options = [] ): string
 	</div>
 	<?php
 	return ob_get_clean();
+}
+
+/**
+ * Allowed-HTML list for the video block's rendered markup.
+ *
+ * Scoped to exactly the tags and attributes drtalks_render_block_video() and
+ * its partials emit, including the player <iframe> (which wp_kses_post() would
+ * strip). Used to escape the block output in blocks/src/render.php.
+ *
+ * @return array<string, array<string, bool>>
+ */
+function drtalks_block_allowed_html(): array {
+	$common = [
+		'class'  => true,
+		'id'     => true,
+		'style'  => true,
+		'title'  => true,
+		'hidden' => true,
+		'data-*' => true,
+	];
+
+	return [
+		'div'    => $common,
+		'span'   => $common + [ 'aria-hidden' => true ],
+		'p'      => $common,
+		'h2'     => $common,
+		'h3'     => $common,
+		'strong' => [],
+		'em'     => [],
+		'ul'     => [],
+		'ol'     => [],
+		'li'     => [],
+		'br'     => [],
+		'a'      => $common + [
+			'href'   => true,
+			'rel'    => true,
+			'target' => true,
+		],
+		'img'    => $common + [
+			'src'     => true,
+			'alt'     => true,
+			'loading' => true,
+		],
+		'button' => $common + [
+			'type'       => true,
+			'aria-label' => true,
+		],
+		'input'  => $common + [
+			'type'        => true,
+			'placeholder' => true,
+			'aria-label'  => true,
+		],
+		'iframe' => $common + [
+			'src'             => true,
+			'frameborder'     => true,
+			'allow'           => true,
+			'allowfullscreen' => true,
+		],
+	];
 }
 
 /**

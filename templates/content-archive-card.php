@@ -23,36 +23,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Build a flat list of all people: host first, then guests.
-$people = [];
+$drtalks_people = [];
 if ( ! empty( $expert_name ) ) {
-	$people[] = [
+	$drtalks_people[] = [
 		'name'  => $expert_name,
 		'photo' => $expert_photo,
 	];
 }
-foreach ( (array) $guests as $guest ) {
-	$people[] = [
-		'name'  => isset( $guest['name'] )      ? (string) $guest['name']      : '',
-		'photo' => isset( $guest['photo_url'] ) ? (string) $guest['photo_url'] : '',
+foreach ( (array) $guests as $drtalks_guest ) {
+	$drtalks_people[] = [
+		'name'  => isset( $drtalks_guest['name'] )      ? (string) $drtalks_guest['name']      : '',
+		'photo' => isset( $drtalks_guest['photo_url'] ) ? (string) $drtalks_guest['photo_url'] : '',
 	];
 }
 
 // Avatar stack: show up to 4, badge for the rest.
-$max_avatars   = 4;
-$visible       = array_slice( $people, 0, $max_avatars );
-$extra_count   = count( $people ) - count( $visible );
+$drtalks_max_avatars   = 4;
+$drtalks_visible       = array_slice( $drtalks_people, 0, $drtalks_max_avatars );
+$drtalks_extra_count   = count( $drtalks_people ) - count( $drtalks_visible );
 
 // Combined names label: "John Doe & Jane Doe & Dr. Smith"
-$all_names = array_filter( array_column( $people, 'name' ) );
-if ( count( $all_names ) === 1 ) {
-	$names_label = reset( $all_names );
-} elseif ( count( $all_names ) === 2 ) {
-	$names_label = implode( ' & ', $all_names );
-} elseif ( count( $all_names ) > 2 ) {
-	$first_two   = array_slice( $all_names, 0, 2 );
-	$names_label = implode( ' & ', $first_two ) . ' & ' . ( count( $all_names ) - 2 ) . ' more';
+$drtalks_all_names = array_filter( array_column( $drtalks_people, 'name' ) );
+if ( count( $drtalks_all_names ) === 1 ) {
+	$drtalks_names_label = reset( $drtalks_all_names );
+} elseif ( count( $drtalks_all_names ) === 2 ) {
+	$drtalks_names_label = implode( ' & ', $drtalks_all_names );
+} elseif ( count( $drtalks_all_names ) > 2 ) {
+	$drtalks_first_two   = array_slice( $drtalks_all_names, 0, 2 );
+	$drtalks_names_label = implode( ' & ', $drtalks_first_two ) . ' & ' . ( count( $drtalks_all_names ) - 2 ) . ' more';
 } else {
-	$names_label = '';
+	$drtalks_names_label = '';
 }
 ?>
 <article class="drtalks-video-card">
@@ -74,33 +74,33 @@ if ( count( $all_names ) === 1 ) {
 		<div class="drtalks-card-body">
 			<h2 class="drtalks-card-title"><?php echo esc_html( $title ); ?></h2>
 
-			<?php if ( ! empty( $people ) ) : ?>
+			<?php if ( ! empty( $drtalks_people ) ) : ?>
 			<div class="drtalks-card-people">
 				<div class="drtalks-card-avatars">
-					<?php foreach ( $visible as $person ) :
-						$pname  = $person['name'];
-						$pphoto = $person['photo'];
+					<?php foreach ( $drtalks_visible as $drtalks_person ) :
+						$drtalks_pname  = $drtalks_person['name'];
+						$drtalks_pphoto = $drtalks_person['photo'];
 					?>
-					<?php if ( $pphoto ) : ?>
+					<?php if ( $drtalks_pphoto ) : ?>
 					<img class="drtalks-card-avatar"
-						src="<?php echo esc_url( $pphoto ); ?>"
-						alt="<?php echo esc_attr( $pname ); ?>"
+						src="<?php echo esc_url( $drtalks_pphoto ); ?>"
+						alt="<?php echo esc_attr( $drtalks_pname ); ?>"
 						loading="lazy"
-						title="<?php echo esc_attr( $pname ); ?>">
+						title="<?php echo esc_attr( $drtalks_pname ); ?>">
 					<?php else : ?>
 					<span class="drtalks-card-avatar drtalks-card-avatar--initials"
 						aria-hidden="true"
-						title="<?php echo esc_attr( $pname ); ?>">
-						<?php echo esc_html( mb_strtoupper( mb_substr( $pname, 0, 1 ) ) ); ?>
+						title="<?php echo esc_attr( $drtalks_pname ); ?>">
+						<?php echo esc_html( mb_strtoupper( mb_substr( $drtalks_pname, 0, 1 ) ) ); ?>
 					</span>
 					<?php endif; ?>
 					<?php endforeach; ?>
-					<?php if ( $extra_count > 0 ) : ?>
-					<span class="drtalks-card-avatar drtalks-card-avatar--more">+<?php echo (int) $extra_count; ?></span>
+					<?php if ( $drtalks_extra_count > 0 ) : ?>
+					<span class="drtalks-card-avatar drtalks-card-avatar--more">+<?php echo (int) $drtalks_extra_count; ?></span>
 					<?php endif; ?>
 				</div>
-				<?php if ( $names_label ) : ?>
-				<span class="drtalks-card-people-names"><?php echo esc_html( $names_label ); ?></span>
+				<?php if ( $drtalks_names_label ) : ?>
+				<span class="drtalks-card-people-names"><?php echo esc_html( $drtalks_names_label ); ?></span>
 				<?php endif; ?>
 			</div>
 			<?php endif; ?>

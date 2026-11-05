@@ -39,7 +39,7 @@ if ( empty( $m['expert_name'] ) ) {
 			<?php endif; ?>
 			<?php if ( $m['expert_slug'] ) : ?>
 			<a href="<?php echo esc_url( 'https://drtalks.com/experts/' . rawurlencode( $m['expert_slug'] ) ); ?>" class="drtalks-expert-profile-link" target="_blank" rel="noopener noreferrer">
-				<?php printf( esc_html__( 'More from %s on DrTalks', 'drtalks-videos' ), esc_html( $m['expert_name'] ) ); ?>
+				<?php /* translators: %s: expert name. */ printf( esc_html__( 'More from %s on DrTalks', 'drtalks-videos' ), esc_html( $m['expert_name'] ) ); ?>
 			</a>
 			<?php endif; ?>
 		</div>

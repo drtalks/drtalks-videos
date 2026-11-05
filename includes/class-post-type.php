@@ -125,7 +125,7 @@ class DrTalks_Post_Type {
 				<?php if ( ! empty( $posts ) ) : ?>
 				<div class="drtalks-video-grid">
 					<?php foreach ( $posts as $post_obj ) : ?>
-						<?php echo drtalks_render_archive_card( (int) $post_obj->ID ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php echo drtalks_render_archive_card( (int) $post_obj->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- content-archive-card.php escapes every value. ?>
 					<?php endforeach; ?>
 				</div>
 				<nav class="drtalks-pagination">

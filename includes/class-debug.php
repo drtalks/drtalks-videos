@@ -54,7 +54,7 @@ class DrTalks_Debug {
 			$context ? ' ' . wp_json_encode( $context ) : ''
 		);
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- WP_Filesystem has no atomic append; opt-in debug log only.
 		file_put_contents( $path, $line, FILE_APPEND | LOCK_EX );
 	}
 
@@ -68,8 +68,11 @@ class DrTalks_Debug {
 
 	public static function error( string $message, array $context = [] ): void {
 		self::log( $message, $context, 'ERROR' );
-		// Also push into PHP error log so it surfaces even without DRTALKS_DEBUG.
-		error_log( '[DrTalks] ' . $message . ( $context ? ' ' . wp_json_encode( $context ) : '' ) );
+		// Also push into the PHP error log, but only when the site owner has
+		// opted into debugging (WP_DEBUG or DRTALKS_DEBUG).
+		if ( ( defined( 'WP_DEBUG' ) && WP_DEBUG ) || self::enabled() ) {
+			error_log( '[DrTalks] ' . $message . ( $context ? ' ' . wp_json_encode( $context ) : '' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- only runs when WP_DEBUG or DRTALKS_DEBUG is enabled.
+		}
 	}
 
 	/**
@@ -120,7 +123,7 @@ class DrTalks_Debug {
 			return;
 		}
 		$safe = [];
-		foreach ( $_POST as $k => $v ) { // phpcs:ignore WordPress.Security.NonceVerification
+		foreach ( $_POST as $k => $v ) { // phpcs:ignore WordPress.Security.NonceVerification -- logging only (DRTALKS_DEBUG); the real handler verifies the nonce.
 			if ( $k === 'nonce' ) {
 				$safe[ $k ] = '***';
 			} else {
@@ -214,7 +217,7 @@ class DrTalks_Debug {
 					<tr><th>PHP</th><td><?php echo esc_html( $php_version ); ?></td></tr>
 					<tr><th>WordPress</th><td><?php echo esc_html( $wp_version ); ?></td></tr>
 					<tr><th>API base URL</th><td><?php echo esc_html( DRTALKS_API_URL ); ?></td></tr>
-					<tr><th>Debug logging</th><td><?php echo $debug_on; // phpcs:ignore ?></td></tr>
+					<tr><th>Debug logging</th><td><?php echo $debug_on; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup; the only variable part is esc_html()'d above. ?></td></tr>
 					<tr><th>CPT posts (publish)</th><td><?php echo esc_html( $cpt_count ); ?></td></tr>
 					<tr><th>Next cron run</th><td><?php echo $cron_next ? esc_html( get_date_from_gmt( date( 'Y-m-d H:i:s', $cron_next ) ) ) : '<em>not scheduled</em>'; ?></td></tr>
 					<tr><th>Permalink structure</th><td><?php echo get_option( 'permalink_structure' ) ? esc_html( get_option( 'permalink_structure' ) ) : '<span style="color:red">PLAIN (video pages will break!)</span>'; ?></td></tr>
@@ -267,7 +270,7 @@ class DrTalks_Debug {
 		<table class="widefat fixed" style="max-width:700px;margin-bottom:12px;">
 			<tbody>
 				<tr><th>Orphaned posts found</th><td><strong><?php echo esc_html( $orphan_count ); ?></strong></td></tr>
-				<tr><th>Next automatic cleanup</th><td><?php echo $next_cleanup_str; // phpcs:ignore ?></td></tr>
+				<tr><th>Next automatic cleanup</th><td><?php echo $next_cleanup_str; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a core-formatted date string or a static literal. ?></td></tr>
 			</tbody>
 		</table>
 		<?php if ( $orphan_count > 0 ) : ?>
@@ -446,8 +449,8 @@ class DrTalks_Debug {
 
 			echo '<table class="widefat fixed" style="max-width:760px;margin-bottom:8px;"><tbody>';
 			printf( '<tr><th style="width:240px;">API total (video_count)</th><td>%s</td></tr>', $api_total === null ? '<em>unknown</em>' : (int) $api_total );
-			printf( '<tr><th>Stored video_slugs</th><td>%d%s</td></tr>', $slug_count, $count_note ); // phpcs:ignore WordPress.Security.EscapeOutput
-			printf( '<tr><th>Published posts</th><td>%d</td></tr>', $published );
+			printf( '<tr><th>Stored video_slugs</th><td>%d%s</td></tr>', $slug_count, $count_note ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $count_note is static markup with %d-formatted integers.
+			printf( '<tr><th>Published posts</th><td>%d</td></tr>', (int) $published );
 			echo '</tbody></table>';
 
 			if ( $problems ) {
@@ -482,7 +485,7 @@ class DrTalks_Debug {
 	private static function maybe_rotate( string $path ): void {
 		if ( file_exists( $path ) && filesize( $path ) > self::MAX_LOG_BYTES ) {
 			$backup = $path . '.1';
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- rotating the plugin's own debug log inside wp-content.
 			rename( $path, $backup );
 		}
 	}
@@ -490,7 +493,7 @@ class DrTalks_Debug {
 	private static function clear_log(): void {
 		$path = self::log_path();
 		if ( file_exists( $path ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- truncating the plugin's own debug log.
 			file_put_contents( $path, '' );
 		}
 	}

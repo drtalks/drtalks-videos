@@ -63,7 +63,7 @@ function drtalks_get_template( string $template_name, array $args = [] ): void {
 	}
 
 	if ( ! empty( $args ) ) {
-		extract( $args ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract
+		extract( $args ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- documented template-variable contract for theme overrides.
 	}
 
 	include $template;

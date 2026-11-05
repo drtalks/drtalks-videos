@@ -73,9 +73,9 @@ class DrTalks_Ajax {
 	public static function search_videos(): void {
 		self::verify();
 
-		$q        = sanitize_text_field( $_POST['q'] ?? '' );
-		$per_page = absint( $_POST['per_page'] ?? 20 );
-		$page     = absint( $_POST['page'] ?? 1 );
+		$q        = sanitize_text_field( wp_unslash( $_POST['q'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+		$per_page = absint( wp_unslash( $_POST['per_page'] ?? 20 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+		$page     = absint( wp_unslash( $_POST['page'] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 
 		$api    = new DrTalks_API_Client();
 		$result = $api->search_videos( $q, $per_page ?: 20, $page ?: 1 );
@@ -90,8 +90,8 @@ class DrTalks_Ajax {
 	public static function search_experts(): void {
 		self::verify();
 
-		$q        = sanitize_text_field( $_POST['q'] ?? '' );
-		$per_page = absint( $_POST['per_page'] ?? 20 );
+		$q        = sanitize_text_field( wp_unslash( $_POST['q'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+		$per_page = absint( wp_unslash( $_POST['per_page'] ?? 20 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 
 		$api    = new DrTalks_API_Client();
 		$result = $api->search_experts( $q, $per_page ?: 20 );
@@ -126,8 +126,8 @@ class DrTalks_Ajax {
 	public static function load_expert_videos(): void {
 		self::verify();
 
-		$expert_slug = sanitize_title( $_POST['expert_slug'] ?? '' );
-		$per_page    = absint( $_POST['per_page'] ?? 100 ) ?: 100;
+		$expert_slug = sanitize_title( wp_unslash( $_POST['expert_slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+		$per_page    = absint( wp_unslash( $_POST['per_page'] ?? 100 ) ) ?: 100; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 
 		if ( ! $expert_slug ) {
 			wp_send_json_error( 'expert_slug is required' );
@@ -187,7 +187,7 @@ class DrTalks_Ajax {
 	public static function import_video(): void {
 		self::verify();
 
-		$slug = sanitize_title( $_POST['slug'] ?? '' );
+		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $slug ) {
 			wp_send_json_error( 'slug is required', 400 );
 		}
@@ -210,16 +210,16 @@ class DrTalks_Ajax {
 	public static function save_settings(): void {
 		self::verify();
 
-		$show_watch_button = ! empty( $_POST['show_watch_button'] );
+		$show_watch_button = ! empty( $_POST['show_watch_button'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		update_option( 'drtalks_show_watch_button', $show_watch_button ? 1 : 0 );
 
-		$archive_enabled = ! empty( $_POST['archive_enabled'] );
-		$archive_slug    = sanitize_title( $_POST['archive_slug'] ?? 'videos' ) ?: 'videos';
+		$archive_enabled = ! empty( $_POST['archive_enabled'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+		$archive_slug    = sanitize_title( wp_unslash( $_POST['archive_slug'] ?? 'videos' ) ) ?: 'videos'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 
 		update_option( 'drtalks_archive_enabled', $archive_enabled ? 1 : 0 );
 		update_option( 'drtalks_archive_slug', $archive_slug );
 
-		$archive_heading = sanitize_text_field( wp_unslash( $_POST['archive_heading'] ?? '' ) );
+		$archive_heading = sanitize_text_field( wp_unslash( $_POST['archive_heading'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( '' === $archive_heading ) {
 			$archive_heading = 'Videos Archive';
 		}
@@ -229,7 +229,7 @@ class DrTalks_Ajax {
 		DrTalks_Post_Type::register();
 		flush_rewrite_rules( false );
 
-		$sync_schedule = sanitize_key( $_POST['sync_schedule'] ?? '' );
+		$sync_schedule = sanitize_key( wp_unslash( $_POST['sync_schedule'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( $sync_schedule ) {
 			$old = get_option( 'drtalks_sync_schedule', 'daily' );
 			if ( $old !== $sync_schedule ) {
@@ -238,17 +238,17 @@ class DrTalks_Ajax {
 			}
 		}
 
-		$template_style = sanitize_key( $_POST['video_template_style'] ?? '' );
+		$template_style = sanitize_key( wp_unslash( $_POST['video_template_style'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( in_array( $template_style, [ 'theme', 'video' ], true ) ) {
 			update_option( 'drtalks_video_template_style', $template_style );
 		}
 
-		$videos_per_page = (int) ( $_POST['videos_per_page'] ?? 12 );
+		$videos_per_page = absint( wp_unslash( $_POST['videos_per_page'] ?? 12 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( $videos_per_page >= 1 && $videos_per_page <= 200 ) {
 			update_option( 'drtalks_videos_per_page', $videos_per_page );
 		}
 
-		$videos_per_row = (int) ( $_POST['videos_per_row'] ?? 4 );
+		$videos_per_row = absint( wp_unslash( $_POST['videos_per_row'] ?? 4 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( $videos_per_row >= 1 && $videos_per_row <= 6 ) {
 			update_option( 'drtalks_videos_per_row', $videos_per_row );
 		}
@@ -262,7 +262,7 @@ class DrTalks_Ajax {
 	public static function add_video(): void {
 		self::verify();
 
-		$slug = sanitize_title( $_POST['slug'] ?? '' );
+		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $slug ) {
 			wp_send_json_error( 'slug is required', 400 );
 		}
@@ -331,7 +331,7 @@ class DrTalks_Ajax {
 	public static function remove_video(): void {
 		self::verify();
 
-		$slug = sanitize_title( $_POST['slug'] ?? '' );
+		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $slug ) {
 			wp_send_json_error( 'slug is required', 400 );
 		}
@@ -356,7 +356,7 @@ class DrTalks_Ajax {
 	public static function add_expert(): void {
 		self::verify();
 
-		$expert_slug = sanitize_title( $_POST['expert_slug'] ?? '' );
+		$expert_slug = sanitize_title( wp_unslash( $_POST['expert_slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $expert_slug ) {
 			wp_send_json_error( 'expert_slug is required', 400 );
 		}
@@ -376,8 +376,8 @@ class DrTalks_Ajax {
 		}
 
 		// Name and photo come from the search result already shown to the user.
-		$expert_name  = sanitize_text_field( $_POST['expert_name']  ?? '' );
-		$expert_photo = esc_url_raw( $_POST['expert_photo'] ?? '' );
+		$expert_name  = sanitize_text_field( wp_unslash( $_POST['expert_name'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+		$expert_photo = esc_url_raw( wp_unslash( $_POST['expert_photo'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 
 		// Validate the expert exists and get total video count via the videos endpoint.
 		$api         = new DrTalks_API_Client();
@@ -483,7 +483,7 @@ class DrTalks_Ajax {
 	public static function remove_expert(): void {
 		self::verify();
 
-		$expert_slug = sanitize_title( $_POST['expert_slug'] ?? '' );
+		$expert_slug = sanitize_title( wp_unslash( $_POST['expert_slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $expert_slug ) {
 			wp_send_json_error( 'expert_slug is required', 400 );
 		}
@@ -614,7 +614,7 @@ class DrTalks_Ajax {
 	public static function sync_expert_now(): void {
 		self::verify();
 
-		$expert_slug = sanitize_title( $_POST['expert_slug'] ?? '' );
+		$expert_slug = sanitize_title( wp_unslash( $_POST['expert_slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $expert_slug ) {
 			wp_send_json_error( 'expert_slug is required', 400 );
 		}
@@ -640,7 +640,7 @@ class DrTalks_Ajax {
 	public static function fetch_missing_videos(): void {
 		self::verify();
 
-		$expert_slug = sanitize_title( $_POST['expert_slug'] ?? '' );
+		$expert_slug = sanitize_title( wp_unslash( $_POST['expert_slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $expert_slug ) {
 			wp_send_json_error( 'expert_slug is required', 400 );
 		}
@@ -657,7 +657,7 @@ class DrTalks_Ajax {
 	public static function get_sync_status(): void {
 		self::verify();
 
-		$expert_slug = sanitize_title( $_POST['expert_slug'] ?? '' );
+		$expert_slug = sanitize_title( wp_unslash( $_POST['expert_slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $expert_slug ) {
 			wp_send_json_error( 'expert_slug is required', 400 );
 		}
@@ -678,7 +678,7 @@ class DrTalks_Ajax {
 	public static function hide_video(): void {
 		self::verify();
 
-		$slug = sanitize_title( $_POST['slug'] ?? '' );
+		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $slug ) {
 			wp_send_json_error( 'slug is required', 400 );
 		}
@@ -732,7 +732,7 @@ class DrTalks_Ajax {
 	public static function trash_video(): void {
 		self::verify();
 
-		$slug = sanitize_title( $_POST['slug'] ?? '' );
+		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $slug ) {
 			wp_send_json_error( 'slug is required', 400 );
 		}
@@ -749,7 +749,7 @@ class DrTalks_Ajax {
 	public static function unhide_video(): void {
 		self::verify();
 
-		$slug = sanitize_title( $_POST['slug'] ?? '' );
+		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
 		if ( ! $slug ) {
 			wp_send_json_error( 'slug is required', 400 );
 		}

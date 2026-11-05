@@ -10,27 +10,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$video_slug   = get_post_meta( $post->ID, '_drtalks_video_slug', true );
-$embed_url    = get_post_meta( $post->ID, '_drtalks_embed_url', true );
-$thumbnail    = get_post_meta( $post->ID, '_drtalks_thumbnail', true );
-$expert_name  = get_post_meta( $post->ID, '_drtalks_expert_name', true );
-$synced_at    = (int) get_post_meta( $post->ID, '_drtalks_synced_at', true );
+$drtalks_video_slug   = get_post_meta( $post->ID, '_drtalks_video_slug', true );
+$drtalks_embed_url    = get_post_meta( $post->ID, '_drtalks_embed_url', true );
+$drtalks_thumbnail    = get_post_meta( $post->ID, '_drtalks_thumbnail', true );
+$drtalks_expert_name  = get_post_meta( $post->ID, '_drtalks_expert_name', true );
+$drtalks_synced_at    = (int) get_post_meta( $post->ID, '_drtalks_synced_at', true );
 ?>
 
 <div class="drtalks-metabox" id="drtalks-metabox-root">
 
-	<?php if ( $video_slug ) : ?>
+	<?php if ( $drtalks_video_slug ) : ?>
 	<div class="drtalks-current-video">
 		<p>
 			<strong><?php esc_html_e( 'Current video:', 'drtalks-videos' ); ?></strong>
-			<?php echo esc_html( $video_slug ); ?>
+			<?php echo esc_html( $drtalks_video_slug ); ?>
 		</p>
-		<?php if ( $synced_at ) : ?>
+		<?php if ( $drtalks_synced_at ) : ?>
 			<p class="description">
-				<?php printf( esc_html__( 'Last synced: %s', 'drtalks-videos' ), esc_html( wp_date( 'Y-m-d H:i:s', $synced_at ) ) ); ?>
+				<?php /* translators: %s: date and time of the last sync. */ printf( esc_html__( 'Last synced: %s', 'drtalks-videos' ), esc_html( wp_date( 'Y-m-d H:i:s', $drtalks_synced_at ) ) ); ?>
 			</p>
 		<?php endif; ?>
-		<button type="button" class="button" id="drtalks-refresh-single" data-slug="<?php echo esc_attr( $video_slug ); ?>">
+		<button type="button" class="button" id="drtalks-refresh-single" data-slug="<?php echo esc_attr( $drtalks_video_slug ); ?>">
 			<?php esc_html_e( 'Refresh from DrTalks', 'drtalks-videos' ); ?>
 		</button>
 	</div>
