@@ -118,7 +118,7 @@ Open Tools → Scheduled Actions and check the `drtalks` group. If actions are s
 
 = What happens when I uninstall the plugin? =
 
-Deleting the plugin from Plugins → Installed Plugins removes all DrTalks video posts on your site and all plugin settings (archive on/off, expert list, hidden videos, etc.). Deactivating alone leaves your data intact.
+Deleting the plugin from Plugins → Installed Plugins removes the plugin's files only. Your DrTalks video posts and plugin settings (archive on/off, expert list, hidden videos, etc.) stay in your database, so if you reinstall the plugin they are picked up again. To remove videos from your site, remove them (and any experts) on the DrTalks Videos admin page before deleting the plugin.
 
 == Changelog ==
 

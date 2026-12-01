@@ -337,9 +337,9 @@ Advanced: the resolved path for any template can be filtered via `drtalks_locate
 
 ## Uninstall
 
-Deleting the plugin from `Plugins → Installed Plugins` removes:
+Deleting the plugin from `Plugins → Installed Plugins` removes the plugin's files only. The plugin has no uninstall cleanup, so the following stay in the database and are picked up again if the plugin is reinstalled:
 
 - All DrTalks video posts on your site
 - All plugin settings (archive on/off, expert list, hidden videos, etc.)
 
-Deactivating alone leaves your data intact.
+To remove videos from your site, remove them (and any experts) on the DrTalks Videos admin page before deleting the plugin. Deactivating also leaves your data intact.

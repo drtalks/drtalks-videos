@@ -51,7 +51,8 @@ require_once DRTALKS_VIDEOS_DIR . 'includes/class-divi-compat.php';
 
 register_activation_hook( __FILE__, 'drtalks_videos_activate' );
 register_deactivation_hook( __FILE__, 'drtalks_videos_deactivate' );
-// Uninstall cleanup lives in uninstall.php.
+// No uninstall cleanup by design: video posts and settings stay in the database
+// so reinstalling the plugin picks them up again.
 
 function drtalks_videos_activate(): void {
 	DrTalks_Post_Type::register();
