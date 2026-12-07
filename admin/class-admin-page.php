@@ -92,10 +92,15 @@ class DrTalks_Admin_Page {
 		if ( $view === 'experts' ) {
 			return 'manage';
 		}
-		if ( ! self::expert_slugs() && ! self::selected_slugs() && ! get_option( 'drtalks_setup_done' ) ) {
+		if ( self::needs_setup() ) {
 			return 'connect';
 		}
 		return 'videos';
+	}
+
+	/** True on a new install: nothing connected, nothing added, setup not skipped. */
+	public static function needs_setup(): bool {
+		return ! self::expert_slugs() && ! self::selected_slugs() && ! get_option( 'drtalks_setup_done' );
 	}
 
 	public static function enqueue_scripts( string $hook ): void {
@@ -174,6 +179,7 @@ class DrTalks_Admin_Page {
 				/* translators: %d: number of videos. */
 				'perPage'          => __( '%d videos per page.', 'drtalks-videos' ),
 				'defaultHeading'   => __( 'Videos Archive', 'drtalks-videos' ),
+				'buttonNeedsBoth'  => __( 'Enter the button text and a link that starts with https://.', 'drtalks-videos' ),
 			],
 		];
 
@@ -193,6 +199,9 @@ class DrTalks_Admin_Page {
 		}
 		if ( $screen === 'videos' ) {
 			$data['onSite'] = DrTalks_Post_Type::get_allowed_video_slugs();
+		}
+		if ( $screen === 'appearance' ) {
+			$data['defaultAccent'] = DRTALKS_VIDEOS_DEFAULT_ACCENT;
 		}
 
 		wp_localize_script( 'drtalks-admin-app', 'drtalksApp', $data );
@@ -400,6 +409,7 @@ class DrTalks_Admin_Page {
 				'url'       => $public ? (string) get_permalink( $post->ID ) : '',
 				'is_single' => isset( $selected[ $slug ] ),
 				'is_guest'  => isset( $guests[ $slug ] ),
+				'button'    => self::video_button_state( (int) $post->ID ),
 			];
 		}
 		return [ 'cards' => $cards, 'total' => (int) $query->found_posts ];
@@ -505,6 +515,29 @@ class DrTalks_Admin_Page {
 	}
 
 	/**
+	 * A video's button setting, for its card and the "Button for this video" dialog.
+	 *
+	 * @return array { mode: main|own|none, text, url, label } `text` and `url`
+	 *               are the video's own; `label` is what the card says.
+	 */
+	public static function video_button_state( int $post_id ): array {
+		$mode = (string) get_post_meta( $post_id, '_drtalks_cta_mode', true );
+		$mode = in_array( $mode, [ 'own', 'none' ], true ) ? $mode : 'main';
+		$text = (string) get_post_meta( $post_id, '_drtalks_cta_text', true );
+		$url  = (string) get_post_meta( $post_id, '_drtalks_cta_url', true );
+
+		if ( $mode === 'none' ) {
+			$label = __( 'No button', 'drtalks-videos' );
+		} elseif ( $mode === 'own' && $text !== '' ) {
+			/* translators: %s: the button's text. */
+			$label = sprintf( __( 'Button: %s', 'drtalks-videos' ), $text );
+		} else {
+			$label = __( 'Add a button', 'drtalks-videos' );
+		}
+		return [ 'mode' => $mode, 'text' => $text, 'url' => $url, 'label' => $label ];
+	}
+
+	/**
 	 * Hidden videos, for the Hidden tab.
 	 *
 	 * @return array[]
@@ -603,12 +636,15 @@ class DrTalks_Admin_Page {
 				<?php if ( $line ) : ?>
 					<p class="drtv-cap"><?php echo esc_html( implode( ' · ', $line ) ); ?></p>
 				<?php endif; ?>
+				<?php if ( $mode !== 'hidden' && ! empty( $c['button'] ) ) : ?>
+					<button type="button" class="drtv-linkbtn<?php echo $c['button']['mode'] === 'main' ? '' : ' is-set'; ?>" data-drtv="open-video-button" data-title="<?php echo esc_attr( $c['title'] ); ?>" data-mode="<?php echo esc_attr( $c['button']['mode'] ); ?>" data-text="<?php echo esc_attr( $c['button']['text'] ); ?>" data-url="<?php echo esc_attr( $c['button']['url'] ); ?>"><?php echo esc_html( $c['button']['label'] ); ?></button>
+				<?php endif; ?>
 			</div>
 			<div class="drtv-actions">
 				<?php if ( $mode === 'hidden' ) : ?>
 					<button type="button" class="drtv-btn drtv-btn--pri drtv-btn--sm" data-drtv="unhide"><?php esc_html_e( 'Bring back', 'drtalks-videos' ); ?></button>
 				<?php else : ?>
-					<button type="button" class="drtv-btn drtv-btn--sm" data-drtv="copy" data-copy="<?php echo esc_attr( '[drtalks_video slug="' . $c['slug'] . '"]' ); ?>" aria-label="<?php esc_attr_e( 'Copy shortcode', 'drtalks-videos' ); ?>"><?php esc_html_e( 'Shortcode', 'drtalks-videos' ); ?></button>
+					<button type="button" class="drtv-btn drtv-btn--sm" data-drtv="open-video-shortcode" data-title="<?php echo esc_attr( $c['title'] ); ?>" aria-haspopup="dialog"><?php esc_html_e( 'Shortcode', 'drtalks-videos' ); ?></button>
 					<?php if ( ! empty( $c['is_single'] ) ) : ?>
 						<button type="button" class="drtv-btn drtv-btn--sm drtv-btn--quiet" data-drtv="remove-video"><?php esc_html_e( 'Remove', 'drtalks-videos' ); ?></button>
 					<?php else : ?>

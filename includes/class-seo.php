@@ -2,8 +2,8 @@
 /**
  * SEO / AEO output for single drtalks_video pages.
  *
- * The host site has no dedicated SEO plugin, and the CPT only supports `title`,
- * so this class is the sole source of machine-readable metadata for video pages:
+ * The CPT only supports `title`, so without this class a video page has no
+ * machine-readable metadata at all. It outputs:
  *   - Schema.org VideoObject JSON-LD (transcript, publisher, host + guests as
  *     Person actors, duration, embed URL, thumbnail) — the key signal for video
  *     rich results and answer engines (AEO). Chapters are emitted as hasPart
@@ -12,6 +12,13 @@
  *   - Meta description, Open Graph and Twitter Card tags.
  *   - Canonical URL, routed through a filter so the syndication strategy
  *     (self-canonical vs. canonical to drtalks.com) can be switched centrally.
+ *
+ * When the site runs an SEO plugin (Yoast SEO, Rank Math, All in One SEO,
+ * SEOPress, The SEO Framework), that plugin prints the description, Open Graph
+ * and Twitter tags, so this class leaves those out rather than print a second
+ * set. It still prints the VideoObject JSON-LD, which those plugins don't. For
+ * Yoast SEO and Rank Math it also hands over the video's description and
+ * thumbnail, since they have no post content or featured image to read.
  *
  * @package DrTalksVideos
  */
@@ -28,6 +35,64 @@ class DrTalks_SEO {
 		// Feed the post's stored thumbnail to themes/queries that ask for a
 		// featured image URL (the image is remote, so there's no attachment).
 		add_filter( 'post_thumbnail_html', [ __CLASS__, 'filter_thumbnail_html' ], 10, 2 );
+
+		// Give Yoast SEO and Rank Math the video's description and thumbnail.
+		foreach ( [ 'wpseo_metadesc', 'wpseo_opengraph_desc', 'wpseo_twitter_description', 'rank_math/frontend/description' ] as $hook ) {
+			add_filter( $hook, [ __CLASS__, 'fill_description' ] );
+		}
+		foreach ( [ 'wpseo_opengraph_image', 'wpseo_twitter_image', 'rank_math/opengraph/facebook/image', 'rank_math/opengraph/twitter/image' ] as $hook ) {
+			add_filter( $hook, [ __CLASS__, 'fill_image' ] );
+		}
+	}
+
+	/**
+	 * True when an SEO plugin is handling the page's meta tags.
+	 */
+	public static function seo_plugin_active(): bool {
+		$active = defined( 'WPSEO_VERSION' )            // Yoast SEO
+			|| defined( 'RANK_MATH_VERSION' )           // Rank Math
+			|| defined( 'AIOSEO_VERSION' )              // All in One SEO
+			|| defined( 'SEOPRESS_VERSION' )            // SEOPress
+			|| defined( 'THE_SEO_FRAMEWORK_VERSION' );  // The SEO Framework
+
+		/**
+		 * Filter whether an SEO plugin is printing the meta tags for video pages.
+		 * Return false to have DrTalks Videos print its own description, Open
+		 * Graph and Twitter tags anyway.
+		 *
+		 * @param bool $active Whether a known SEO plugin was detected.
+		 */
+		return (bool) apply_filters( 'drtalks_seo_plugin_active', $active );
+	}
+
+	/**
+	 * Yoast SEO / Rank Math: use the video's description when the plugin has none.
+	 *
+	 * @param mixed $value The description the SEO plugin came up with.
+	 */
+	public static function fill_description( $value ) {
+		if ( ( is_string( $value ) && trim( $value ) !== '' ) || ! is_singular( 'drtalks_video' ) ) {
+			return $value;
+		}
+		$post_id = get_queried_object_id();
+		if ( ! $post_id ) {
+			return $value;
+		}
+		$description = self::meta_description( $post_id, drtalks_get_video_meta( $post_id ) );
+		return $description !== '' ? $description : $value;
+	}
+
+	/**
+	 * Yoast SEO / Rank Math: use the video's thumbnail when the plugin has no image.
+	 *
+	 * @param mixed $value The image URL the SEO plugin came up with.
+	 */
+	public static function fill_image( $value ) {
+		if ( ( is_string( $value ) && trim( $value ) !== '' ) || ! is_singular( 'drtalks_video' ) ) {
+			return $value;
+		}
+		$thumbnail = (string) get_post_meta( get_queried_object_id(), '_drtalks_thumbnail', true );
+		return $thumbnail !== '' ? $thumbnail : $value;
 	}
 
 	/**
@@ -51,38 +116,44 @@ class DrTalks_SEO {
 
 		echo "\n<!-- DrTalks Videos SEO -->\n";
 
-		if ( $description ) {
-			printf( "<meta name=\"description\" content=\"%s\">\n", esc_attr( $description ) );
-		}
+		// An SEO plugin prints its own description, Open Graph and Twitter tags.
+		// A second set confuses search engines and link previews, so skip ours.
+		$print_meta = ! self::seo_plugin_active();
 
-		// --- Open Graph ---
-		printf( "<meta property=\"og:type\" content=\"%s\">\n", 'video.other' );
-		printf( "<meta property=\"og:title\" content=\"%s\">\n", esc_attr( $title ) );
-		if ( $description ) {
-			printf( "<meta property=\"og:description\" content=\"%s\">\n", esc_attr( $description ) );
-		}
-		printf( "<meta property=\"og:url\" content=\"%s\">\n", esc_url( $permalink ) );
-		$site_name = get_bloginfo( 'name' );
-		if ( $site_name ) {
-			printf( "<meta property=\"og:site_name\" content=\"%s\">\n", esc_attr( $site_name ) );
-		}
-		if ( $thumbnail ) {
-			printf( "<meta property=\"og:image\" content=\"%s\">\n", esc_url( $thumbnail ) );
-		}
-		if ( ! empty( $m['embed_url'] ) ) {
-			printf( "<meta property=\"og:video\" content=\"%s\">\n", esc_url( $m['embed_url'] ) );
-			printf( "<meta property=\"og:video:secure_url\" content=\"%s\">\n", esc_url( $m['embed_url'] ) );
-			printf( "<meta property=\"og:video:type\" content=\"%s\">\n", 'text/html' );
-		}
+		if ( $print_meta ) {
+			if ( $description ) {
+				printf( "<meta name=\"description\" content=\"%s\">\n", esc_attr( $description ) );
+			}
 
-		// --- Twitter Card ---
-		printf( "<meta name=\"twitter:card\" content=\"%s\">\n", 'summary_large_image' );
-		printf( "<meta name=\"twitter:title\" content=\"%s\">\n", esc_attr( $title ) );
-		if ( $description ) {
-			printf( "<meta name=\"twitter:description\" content=\"%s\">\n", esc_attr( $description ) );
-		}
-		if ( $thumbnail ) {
-			printf( "<meta name=\"twitter:image\" content=\"%s\">\n", esc_url( $thumbnail ) );
+			// --- Open Graph ---
+			printf( "<meta property=\"og:type\" content=\"%s\">\n", 'video.other' );
+			printf( "<meta property=\"og:title\" content=\"%s\">\n", esc_attr( $title ) );
+			if ( $description ) {
+				printf( "<meta property=\"og:description\" content=\"%s\">\n", esc_attr( $description ) );
+			}
+			printf( "<meta property=\"og:url\" content=\"%s\">\n", esc_url( $permalink ) );
+			$site_name = get_bloginfo( 'name' );
+			if ( $site_name ) {
+				printf( "<meta property=\"og:site_name\" content=\"%s\">\n", esc_attr( $site_name ) );
+			}
+			if ( $thumbnail ) {
+				printf( "<meta property=\"og:image\" content=\"%s\">\n", esc_url( $thumbnail ) );
+			}
+			if ( ! empty( $m['embed_url'] ) ) {
+				printf( "<meta property=\"og:video\" content=\"%s\">\n", esc_url( $m['embed_url'] ) );
+				printf( "<meta property=\"og:video:secure_url\" content=\"%s\">\n", esc_url( $m['embed_url'] ) );
+				printf( "<meta property=\"og:video:type\" content=\"%s\">\n", 'text/html' );
+			}
+
+			// --- Twitter Card ---
+			printf( "<meta name=\"twitter:card\" content=\"%s\">\n", 'summary_large_image' );
+			printf( "<meta name=\"twitter:title\" content=\"%s\">\n", esc_attr( $title ) );
+			if ( $description ) {
+				printf( "<meta name=\"twitter:description\" content=\"%s\">\n", esc_attr( $description ) );
+			}
+			if ( $thumbnail ) {
+				printf( "<meta name=\"twitter:image\" content=\"%s\">\n", esc_url( $thumbnail ) );
+			}
 		}
 
 		// --- JSON-LD VideoObject ---

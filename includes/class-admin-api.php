@@ -22,6 +22,7 @@ class DrTalks_Admin_Api {
 		add_action( 'wp_ajax_drtalks_fix_permalinks',  [ __CLASS__, 'fix_permalinks' ] );
 		add_action( 'wp_ajax_drtalks_save_appearance', [ __CLASS__, 'save_appearance' ] );
 		add_action( 'wp_ajax_drtalks_list_videos',     [ __CLASS__, 'list_videos' ] );
+		add_action( 'wp_ajax_drtalks_save_video_button', [ __CLASS__, 'save_video_button' ] );
 	}
 
 	private static function verify(): void {
@@ -215,11 +216,54 @@ class DrTalks_Admin_Api {
 	}
 
 	/**
+	 * Save one video's button: use the main button from Appearance ('main'),
+	 * its own text and link ('own'), or none ('none').
+	 *
+	 * Stored as post meta that the check against DrTalks.com never writes, so it
+	 * stays put when the video is updated.
+	 */
+	public static function save_video_button(): void {
+		self::verify();
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) );
+		$mode = sanitize_key( wp_unslash( $_POST['mode'] ?? 'main' ) );
+		$text = sanitize_text_field( wp_unslash( $_POST['text'] ?? '' ) );
+		$url  = esc_url_raw( trim( (string) wp_unslash( $_POST['url'] ?? '' ) ) );
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+		$posts = $slug !== '' ? ( new DrTalks_Sync() )->find_posts( [ $slug ] ) : [];
+		if ( empty( $posts[ $slug ] ) ) {
+			wp_send_json_error( [ 'message' => __( 'We could not find that video on your site. Reload the page and try again.', 'drtalks-videos' ) ] );
+		}
+		$post_id = (int) $posts[ $slug ]->ID;
+
+		if ( $mode === 'own' ) {
+			if ( $text === '' || $url === '' ) {
+				wp_send_json_error( [ 'message' => __( 'Enter the button text and a link that starts with https://.', 'drtalks-videos' ) ] );
+			}
+			update_post_meta( $post_id, '_drtalks_cta_mode', 'own' );
+			update_post_meta( $post_id, '_drtalks_cta_text', $text );
+			update_post_meta( $post_id, '_drtalks_cta_url', $url );
+		} elseif ( $mode === 'none' ) {
+			update_post_meta( $post_id, '_drtalks_cta_mode', 'none' );
+		} else {
+			// Back to the main button. The video's own text and link are kept, so
+			// switching to "its own button" again brings them back.
+			$mode = 'main';
+			delete_post_meta( $post_id, '_drtalks_cta_mode' );
+		}
+
+		wp_send_json_success( DrTalks_Admin_Page::video_button_state( $post_id ) );
+	}
+
+	/**
 	 * "Check now": the same check the daily schedule runs.
 	 */
 	public static function check_now(): void {
 		self::verify();
-		DrTalks_Scheduler::queue_check_all();
+		// Includes the one-time full re-download an upgrade may be waiting on.
+		DrTalks_Scheduler::queue_check_all( DrTalks_Scheduler::take_pending_force() );
 		wp_send_json_success( DrTalks_Scheduler::get_global_sync_status() );
 	}
 
@@ -257,9 +301,16 @@ class DrTalks_Admin_Api {
 		$per_row         = min( 6, max( 1, absint( wp_unslash( $_POST['per_row'] ?? 4 ) ) ) );
 		$rows            = min( 20, max( 1, absint( wp_unslash( $_POST['rows'] ?? 3 ) ) ) );
 		$order           = sanitize_key( wp_unslash( $_POST['video_order'] ?? 'newest' ) );
-		$style           = sanitize_key( wp_unslash( $_POST['template_style'] ?? 'theme' ) );
+		$style           = sanitize_key( wp_unslash( $_POST['template_style'] ?? 'video' ) );
 		$watch_button    = ! empty( $_POST['show_watch_button'] );
 		$confirmed       = ! empty( $_POST['confirm_slug'] );
+		$accent          = sanitize_hex_color( trim( (string) wp_unslash( $_POST['accent_color'] ?? '' ) ) );
+		$cta_text        = sanitize_text_field( wp_unslash( $_POST['cta_text'] ?? '' ) );
+		$cta_url         = esc_url_raw( trim( (string) wp_unslash( $_POST['cta_url'] ?? '' ) ) );
+		// Older copies of this screen's script don't send these three; leave them alone then.
+		$has_look        = isset( $_POST['accent_color'] );
+		$has_cta         = isset( $_POST['cta_text'], $_POST['cta_url'] );
+		$description     = isset( $_POST['description_mode'] ) ? sanitize_key( wp_unslash( $_POST['description_mode'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( $archive_enabled ) {
@@ -293,6 +344,17 @@ class DrTalks_Admin_Api {
 		if ( in_array( $style, [ 'theme', 'video' ], true ) ) {
 			update_option( 'drtalks_video_template_style', $style );
 		}
+		if ( $has_look ) {
+			// An empty or unreadable value goes back to the default.
+			update_option( 'drtalks_accent_color', $accent ?: DRTALKS_VIDEOS_DEFAULT_ACCENT );
+		}
+		if ( in_array( $description, [ 'full', 'short' ], true ) ) {
+			update_option( 'drtalks_description_mode', $description );
+		}
+		if ( $has_cta ) {
+			update_option( 'drtalks_cta_text', $cta_text );
+			update_option( 'drtalks_cta_url', $cta_url );
+		}
 
 		// The address and on/off switch change rewrite rules.
 		DrTalks_Post_Type::register();
@@ -301,6 +363,7 @@ class DrTalks_Admin_Api {
 		wp_send_json_success( [
 			'archive_url' => $archive_enabled ? home_url( '/' . get_option( 'drtalks_archive_slug', 'podcast' ) . '/' ) : '',
 			'per_page'    => $per_row * $rows,
+			'accent'      => drtalks_accent_color(),
 		] );
 	}
 }

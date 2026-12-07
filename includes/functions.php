@@ -134,19 +134,26 @@ function drtalks_render_media_panel( array $chapters, array $cues, string $trans
 	if ( ! $has_chapters && ! $has_transcript ) {
 		return;
 	}
+	// A page can hold several panels (blocks, shortcodes), so ids are numbered.
+	static $instance = 0;
+	$instance++;
+	$id   = 'drtalks-panel-' . $instance;
+	$tabs = $has_chapters && $has_transcript;
 	?>
 	<div class="drtalks-media-panel">
-		<div class="drtalks-panel-header">
-			<?php if ( $has_chapters && $has_transcript ) : ?>
-				<button type="button" class="drtalks-panel-tab is-active" data-drtalks-tab="transcript"><?php esc_html_e( 'Transcript', 'drtalks-videos' ); ?></button>
-				<button type="button" class="drtalks-panel-tab" data-drtalks-tab="chapters"><?php esc_html_e( 'Chapters', 'drtalks-videos' ); ?></button>
-			<?php else : ?>
-				<h2 class="drtalks-panel-heading"><?php $has_chapters ? esc_html_e( 'Chapters', 'drtalks-videos' ) : esc_html_e( 'Transcript', 'drtalks-videos' ); ?></h2>
-			<?php endif; ?>
+		<?php if ( $tabs ) : ?>
+		<div class="drtalks-panel-header" role="tablist" aria-label="<?php esc_attr_e( 'Transcript and chapters', 'drtalks-videos' ); ?>">
+			<button type="button" class="drtalks-panel-tab is-active" role="tab" aria-selected="true" id="<?php echo esc_attr( $id . '-tab-transcript' ); ?>" aria-controls="<?php echo esc_attr( $id . '-transcript' ); ?>" data-drtalks-tab="transcript"><?php esc_html_e( 'Transcript', 'drtalks-videos' ); ?></button>
+			<button type="button" class="drtalks-panel-tab" role="tab" aria-selected="false" id="<?php echo esc_attr( $id . '-tab-chapters' ); ?>" aria-controls="<?php echo esc_attr( $id . '-chapters' ); ?>" data-drtalks-tab="chapters"><?php esc_html_e( 'Chapters', 'drtalks-videos' ); ?></button>
 		</div>
+		<?php else : ?>
+		<div class="drtalks-panel-header">
+			<h2 class="drtalks-panel-heading"><?php $has_chapters ? esc_html_e( 'Chapters', 'drtalks-videos' ) : esc_html_e( 'Transcript', 'drtalks-videos' ); ?></h2>
+		</div>
+		<?php endif; ?>
 
 		<?php if ( $has_chapters ) : ?>
-		<div class="drtalks-panel-section" data-drtalks-section="chapters" <?php echo $has_transcript ? 'hidden' : ''; ?>>
+		<div class="drtalks-panel-section" id="<?php echo esc_attr( $id . '-chapters' ); ?>" data-drtalks-section="chapters" <?php echo $tabs ? 'role="tabpanel" aria-labelledby="' . esc_attr( $id . '-tab-chapters' ) . '"' : ''; ?> <?php echo $has_transcript ? 'hidden' : ''; ?>>
 			<div class="drtalks-chapters-list">
 				<?php drtalks_render_seek_rows( $chapters, 'title', 'drtalks-chapter-row', 'drtalks-chapter-time', 'drtalks-chapter-title' ); ?>
 			</div>
@@ -154,18 +161,18 @@ function drtalks_render_media_panel( array $chapters, array $cues, string $trans
 		<?php endif; ?>
 
 		<?php if ( $has_transcript ) : ?>
-		<div class="drtalks-panel-section" data-drtalks-section="transcript">
+		<div class="drtalks-panel-section" id="<?php echo esc_attr( $id . '-transcript' ); ?>" data-drtalks-section="transcript" <?php echo $tabs ? 'role="tabpanel" aria-labelledby="' . esc_attr( $id . '-tab-transcript' ) . '"' : ''; ?>>
 			<?php if ( ! empty( $cues ) ) : ?>
-				<p class="drtalks-transcript-note"><?php esc_html_e( 'Transcripts are generated automatically and may contain errors.', 'drtalks-videos' ); ?></p>
 				<div class="drtalks-transcript-search">
 					<input type="search" class="drtalks-search-input" placeholder="<?php esc_attr_e( 'Search transcript', 'drtalks-videos' ); ?>" aria-label="<?php esc_attr_e( 'Search transcript', 'drtalks-videos' ); ?>">
-					<span class="drtalks-search-count" hidden></span>
+					<span class="drtalks-search-count" aria-live="polite" hidden></span>
 					<button type="button" class="drtalks-search-prev" aria-label="<?php esc_attr_e( 'Previous match', 'drtalks-videos' ); ?>" hidden>&#9650;</button>
 					<button type="button" class="drtalks-search-next" aria-label="<?php esc_attr_e( 'Next match', 'drtalks-videos' ); ?>" hidden>&#9660;</button>
 				</div>
 				<div class="drtalks-transcript-content drtalks-transcript-synced">
 					<?php drtalks_render_transcript_cues( $cues, $chapters ); ?>
 				</div>
+				<p class="drtalks-transcript-note"><?php esc_html_e( 'Transcripts are generated automatically and may contain errors.', 'drtalks-videos' ); ?></p>
 			<?php else : ?>
 				<div class="drtalks-transcript-content">
 					<?php echo wp_kses( $transcript, $allowed_html ); ?>
@@ -221,15 +228,7 @@ function drtalks_render_video_embed( string $slug ): string {
 	ob_start();
 	?>
 	<div class="drtalks-video-embed" data-slug="<?php echo esc_attr( $slug ); ?>">
-		<div class="drtalks-video-player" style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;">
-			<iframe
-				src="<?php echo esc_url( drtalks_embed_url_with_time( $embed_url ) ); ?>"
-				style="position:absolute;top:0;left:0;width:100%;height:100%;"
-				frameborder="0"
-				allow="autoplay; fullscreen; picture-in-picture"
-				allowfullscreen
-			></iframe>
-		</div>
+		<?php drtalks_render_player( $embed_url, $cpt_posts ? get_the_title( $cpt_posts[0]->ID ) : $slug ); ?>
 		<?php
 		drtalks_render_media_panel( $chapters, $cues, $transcript, [
 			'p'      => [],
@@ -316,7 +315,7 @@ add_filter( 'the_content', function ( string $content ): string {
  */
 function drtalks_render_single_video_content( int $post_id ): string {
 	drtalks_enqueue_player_bridge();
-	$style = get_option( 'drtalks_video_template_style', 'theme' );
+	$style = get_option( 'drtalks_video_template_style', 'video' );
 	return $style === 'video'
 		? drtalks_render_single_video_content_video( $post_id )
 		: drtalks_render_single_video_content_theme( $post_id );
@@ -348,6 +347,9 @@ function drtalks_get_video_meta( int $post_id ): array {
 		'chapters'     => is_array( $chapters ) ? $chapters : [],
 		'cues'         => is_array( $cues ) ? $cues : [],
 		'published_at' => get_post_meta( $post_id, '_drtalks_published_at', true ),
+		'duration'     => (int) get_post_meta( $post_id, '_drtalks_duration', true ),
+		'title'        => get_the_title( $post_id ),
+		'cta'          => drtalks_get_video_cta( $post_id ),
 		'expert_name'  => get_post_meta( $post_id, '_drtalks_expert_name', true ),
 		'expert_slug'  => get_post_meta( $post_id, '_drtalks_expert_slug', true ),
 		'expert_title' => get_post_meta( $post_id, '_drtalks_expert_title', true ),
@@ -377,6 +379,7 @@ function drtalks_get_video_meta( int $post_id ): array {
  * "Theme" layout — standard content flow with max-width body.
  */
 function drtalks_render_single_video_content_theme( int $post_id ): string {
+	wp_enqueue_style( 'drtalks-frontend', DRTALKS_VIDEOS_URL . 'assets/frontend.css', [], DRTALKS_VIDEOS_VERSION );
 	return drtalks_get_template_html( 'content-single-theme.php', [
 		'post_id'    => $post_id,
 		'm'          => drtalks_get_video_meta( $post_id ),
@@ -390,6 +393,7 @@ function drtalks_render_single_video_content_theme( int $post_id ): string {
  *   Right: transcript sidebar
  */
 function drtalks_render_single_video_content_video( int $post_id ): string {
+	wp_enqueue_style( 'drtalks-frontend', DRTALKS_VIDEOS_URL . 'assets/frontend.css', [], DRTALKS_VIDEOS_VERSION );
 	return drtalks_get_template_html( 'content-single-video.php', [
 		'post_id'    => $post_id,
 		'm'          => drtalks_get_video_meta( $post_id ),
@@ -419,7 +423,8 @@ function drtalks_render_guests( array $m ): void {
  * Render a video embed for use inside a Gutenberg block, with per-section toggles.
  *
  * Options (all bool, default true):
- *   show_title, show_description, show_transcript, show_author, show_guests
+ *   show_title, show_description, show_transcript, show_author, show_guests,
+ *   show_button
  */
 function drtalks_render_block_video( string $slug, array $options = [] ): string {
 	$show_video       = $options['show_video']       ?? true;
@@ -428,6 +433,7 @@ function drtalks_render_block_video( string $slug, array $options = [] ): string
 	$show_transcript  = $options['show_transcript']  ?? true;
 	$show_author      = $options['show_author']      ?? true;
 	$show_guests      = $options['show_guests']      ?? true;
+	$show_button      = $options['show_button']      ?? true;
 
 	// Find the CPT post.
 	$posts = get_posts( [
@@ -485,21 +491,14 @@ function drtalks_render_block_video( string $slug, array $options = [] ): string
 		<div class="drtalks-video-content">
 
 			<?php if ( $show_video && ! empty( $m['embed_url'] ) ) : ?>
-			<div class="drtalks-video-player">
-				<iframe
-					src="<?php echo esc_url( drtalks_embed_url_with_time( $m['embed_url'] ) ); ?>"
-					frameborder="0"
-					allow="autoplay; fullscreen; picture-in-picture"
-					allowfullscreen
-				></iframe>
-			</div>
+				<?php drtalks_render_player( (string) $m['embed_url'], (string) $title ); ?>
 			<?php endif; ?>
 
-		<?php if ( $show_video && ! empty( $m['drtalks_url'] ) && get_option( 'drtalks_show_watch_button', true ) ) : ?>
-		<div class="drtalks-watch-cta">
-			<a href="<?php echo esc_url( $m['drtalks_url'] ); ?>" class="drtalks-watch-link" target="_blank" rel="noopener noreferrer">Watch on DrTalks</a>
-		</div>
-		<?php endif; ?>
+			<?php if ( $show_video && ! empty( $m['drtalks_url'] ) && get_option( 'drtalks_show_watch_button', true ) ) : ?>
+			<div class="drtalks-video-meta-row">
+				<?php drtalks_render_watch_link( (string) $m['drtalks_url'] ); ?>
+			</div>
+			<?php endif; ?>
 
 			<?php if ( $show_title ) : ?>
 			<h2 class="drtalks-video-title"><?php echo esc_html( $title ); ?></h2>
@@ -509,6 +508,10 @@ function drtalks_render_block_video( string $slug, array $options = [] ): string
 			<div class="drtalks-video-description">
 				<?php echo wp_kses( $m['description'], $m['allowed_html'] ); ?>
 			</div>
+			<?php endif; ?>
+
+			<?php if ( $show_button ) : ?>
+				<?php drtalks_render_cta( $m ); ?>
 			<?php endif; ?>
 
 			<?php
@@ -548,12 +551,16 @@ function drtalks_render_block_video( string $slug, array $options = [] ): string
  */
 function drtalks_block_allowed_html(): array {
 	$common = [
-		'class'  => true,
-		'id'     => true,
-		'style'  => true,
-		'title'  => true,
-		'hidden' => true,
-		'data-*' => true,
+		'class'           => true,
+		'id'              => true,
+		'style'           => true,
+		'title'           => true,
+		'hidden'          => true,
+		'role'            => true,
+		'aria-label'      => true,
+		'aria-labelledby' => true,
+		'aria-live'       => true,
+		'data-*'          => true,
 	];
 
 	return [
@@ -579,9 +586,25 @@ function drtalks_block_allowed_html(): array {
 			'loading' => true,
 		],
 		'button' => $common + [
-			'type'       => true,
-			'aria-label' => true,
+			'type'          => true,
+			'role'          => true,
+			'tabindex'      => true,
+			'aria-label'    => true,
+			'aria-selected' => true,
+			'aria-controls' => true,
 		],
+		'svg'    => [
+			'aria-hidden'     => true,
+			'width'           => true,
+			'height'          => true,
+			'viewbox'         => true,
+			'fill'            => true,
+			'stroke'          => true,
+			'stroke-width'    => true,
+			'stroke-linecap'  => true,
+			'stroke-linejoin' => true,
+		],
+		'path'   => [ 'd' => true ],
 		'input'  => $common + [
 			'type'        => true,
 			'placeholder' => true,
@@ -589,6 +612,7 @@ function drtalks_block_allowed_html(): array {
 		],
 		'iframe' => $common + [
 			'src'             => true,
+			'loading'         => true,
 			'frameborder'     => true,
 			'allow'           => true,
 			'allowfullscreen' => true,
@@ -604,31 +628,547 @@ function drtalks_block_allowed_html(): array {
  * @param int $post_id
  * @return string
  */
-function drtalks_render_archive_card( int $post_id ): string {
+function drtalks_render_archive_card( int $post_id, string $title_tag = 'h2' ): string {
 	$duration_secs = (int) get_post_meta( $post_id, '_drtalks_duration', true );
 	$guests_raw    = get_post_meta( $post_id, '_drtalks_guests', true );
+	$video_slug    = (string) get_post_meta( $post_id, '_drtalks_video_slug', true );
+
+	// Video pages only exist while the video page is turned on. Without it, a
+	// card (in the grid block or shortcode) opens the video on DrTalks.com.
+	$has_page  = (bool) get_option( 'drtalks_archive_enabled', true );
+	$permalink = $has_page || $video_slug === ''
+		? (string) get_permalink( $post_id )
+		: 'https://drtalks.com/videos/' . rawurlencode( $video_slug );
 
 	return drtalks_get_template_html( 'content-archive-card.php', [
 		'post_id'      => $post_id,
 		'title'        => get_the_title( $post_id ),
-		'permalink'    => (string) get_permalink( $post_id ),
+		'permalink'    => $permalink,
 		'thumbnail'    => (string) get_post_meta( $post_id, '_drtalks_thumbnail', true ),
 		'duration'     => drtalks_format_duration( $duration_secs ),
 		'expert_name'  => (string) get_post_meta( $post_id, '_drtalks_expert_name', true ),
 		'expert_photo' => (string) get_post_meta( $post_id, '_drtalks_expert_photo', true ),
 		'guests'       => is_array( $guests_raw ) ? $guests_raw : [],
+		'title_tag'    => in_array( $title_tag, [ 'h2', 'h3', 'h4' ], true ) ? $title_tag : 'h2',
+		'external'     => ! $has_page && $video_slug !== '',
 	] );
 }
 
 /**
- * Format seconds to MM:SS display string.
+ * Format seconds for display: m:ss, or h:mm:ss from an hour up.
  */
 function drtalks_format_duration( int $seconds ): string {
 	if ( $seconds <= 0 ) {
 		return '';
 	}
-	$minutes = (int) floor( $seconds / 60 );
-	$secs    = $seconds % 60;
+	return drtalks_format_timestamp( (float) $seconds );
+}
 
-	return sprintf( '%d:%02d', $minutes, $secs );
+// --- Accent color ------------------------------------------------------------
+
+/** DrTalks teal. Used until the site owner picks their own accent color. */
+const DRTALKS_VIDEOS_DEFAULT_ACCENT = '#104b54';
+
+/**
+ * The accent color for buttons, links and the current page number.
+ */
+function drtalks_accent_color(): string {
+	$color = sanitize_hex_color( (string) get_option( 'drtalks_accent_color', DRTALKS_VIDEOS_DEFAULT_ACCENT ) );
+	return $color ?: DRTALKS_VIDEOS_DEFAULT_ACCENT;
+}
+
+/**
+ * Black or white, whichever reads better on the accent color (WCAG contrast).
+ */
+function drtalks_accent_text_color( string $hex = '' ): string {
+	$hex = ltrim( $hex !== '' ? $hex : drtalks_accent_color(), '#' );
+	if ( strlen( $hex ) === 3 ) {
+		$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+	}
+	if ( strlen( $hex ) !== 6 || ! ctype_xdigit( $hex ) ) {
+		return '#ffffff';
+	}
+	$lum = 0.0;
+	foreach ( [ 0.2126, 0.7152, 0.0722 ] as $i => $weight ) {
+		$c    = hexdec( substr( $hex, $i * 2, 2 ) ) / 255;
+		$lum += $weight * ( $c <= 0.03928 ? $c / 12.92 : ( ( $c + 0.055 ) / 1.055 ) ** 2.4 );
+	}
+	// Contrast with white is 1.05 / (L + 0.05); with near-black it is (L + 0.05) / 0.055.
+	return ( 1.05 / ( $lum + 0.05 ) ) >= ( ( $lum + 0.05 ) / 0.055 ) ? '#ffffff' : '#111111';
+}
+
+/**
+ * Hand the accent color to the stylesheet as CSS variables. The stylesheet is
+ * enqueued wherever a video is rendered; this attaches the variables once.
+ */
+function drtalks_frontend_style_vars(): void {
+	if ( ! wp_style_is( 'drtalks-frontend', 'registered' ) ) {
+		wp_register_style( 'drtalks-frontend', DRTALKS_VIDEOS_URL . 'assets/frontend.css', [], DRTALKS_VIDEOS_VERSION );
+	}
+	wp_add_inline_style(
+		'drtalks-frontend',
+		sprintf( ':root{--drtalks-accent:%s;--drtalks-on-accent:%s}', drtalks_accent_color(), drtalks_accent_text_color() )
+	);
+}
+add_action( 'wp_enqueue_scripts', 'drtalks_frontend_style_vars' );
+
+/**
+ * The block editor draws the videos grid block with the front-end stylesheet.
+ */
+add_action( 'enqueue_block_assets', function (): void {
+	if ( ! is_admin() ) {
+		return;
+	}
+	drtalks_frontend_style_vars();
+	wp_enqueue_style( 'drtalks-frontend' );
+} );
+
+// --- A video's button --------------------------------------------------------
+
+/**
+ * The button shown after a video's description.
+ *
+ * Each video uses the main button from Appearance unless it has its own
+ * (`_drtalks_cta_mode` = own) or has it turned off (= none). The setting lives
+ * on this site only, so a check against DrTalks.com never changes it.
+ *
+ * @return array { text: string, url: string } Both empty when there is no button.
+ */
+function drtalks_get_video_cta( int $post_id ): array {
+	$mode = $post_id ? (string) get_post_meta( $post_id, '_drtalks_cta_mode', true ) : '';
+	if ( $mode === 'none' ) {
+		return [ 'text' => '', 'url' => '' ];
+	}
+	if ( $mode === 'own' ) {
+		$text = (string) get_post_meta( $post_id, '_drtalks_cta_text', true );
+		$url  = (string) get_post_meta( $post_id, '_drtalks_cta_url', true );
+	} else {
+		$text = (string) get_option( 'drtalks_cta_text', '' );
+		$url  = (string) get_option( 'drtalks_cta_url', '' );
+	}
+	if ( trim( $text ) === '' || trim( $url ) === '' ) {
+		return [ 'text' => '', 'url' => '' ];
+	}
+	return [ 'text' => $text, 'url' => $url ];
+}
+
+/**
+ * Print a video's button. Prints nothing when the video has none.
+ */
+function drtalks_render_cta( array $m ): void {
+	if ( empty( $m['cta']['text'] ) || empty( $m['cta']['url'] ) ) {
+		return;
+	}
+	drtalks_get_template( 'partials/cta.php', [ 'm' => $m ] );
+}
+
+// --- Single video: shortened description --------------------------------------
+
+/**
+ * Attributes for the description wrapper on a single video page.
+ *
+ * When "Shorten long descriptions" is on in Appearance, the description shows
+ * its first few lines with a "Show more" link. This is looks only: the whole
+ * description is always in the page's HTML, so search engines, screen readers
+ * and visitors without JavaScript get all of it. assets/description.js does
+ * the shortening in the browser, and only when the text is long enough to need it.
+ */
+function drtalks_description_attrs(): void {
+	if ( get_option( 'drtalks_description_mode', 'full' ) !== 'short' ) {
+		return;
+	}
+	wp_enqueue_script( 'drtalks-description', DRTALKS_VIDEOS_URL . 'assets/description.js', [], DRTALKS_VIDEOS_VERSION, true );
+	printf(
+		' data-drtalks-clamp data-more="%s" data-less="%s"',
+		esc_attr__( 'Show more', 'drtalks-videos' ),
+		esc_attr__( 'Show less', 'drtalks-videos' )
+	);
+}
+
+// --- Single video: details row and more videos -------------------------------
+
+/**
+ * "Published date · length" under the player. Either part may be missing.
+ */
+function drtalks_video_meta_line( array $m ): string {
+	$parts = [];
+	$ts    = ! empty( $m['published_at'] ) ? strtotime( (string) $m['published_at'] ) : false;
+	if ( $ts ) {
+		$parts[] = date_i18n( (string) get_option( 'date_format', 'F j, Y' ), $ts );
+	}
+	$duration = drtalks_format_duration( (int) ( $m['duration'] ?? 0 ) );
+	if ( $duration !== '' ) {
+		$parts[] = $duration;
+	}
+	return implode( ' · ', $parts );
+}
+
+/**
+ * The address of the video page, or '' when it is turned off.
+ */
+function drtalks_archive_url(): string {
+	if ( ! get_option( 'drtalks_archive_enabled', true ) ) {
+		return '';
+	}
+	$url = get_post_type_archive_link( 'drtalks_video' );
+	return $url ? (string) $url : '';
+}
+
+/**
+ * Other videos to show under a video: the newest ones on the site, the same
+ * expert's first.
+ *
+ * @return int[] Post IDs.
+ */
+function drtalks_get_more_videos( int $post_id, int $count = 3 ): array {
+	$allowed = DrTalks_Post_Type::get_allowed_video_slugs();
+	if ( empty( $allowed ) || $count < 1 ) {
+		return [];
+	}
+	$base = [
+		'post_type'      => 'drtalks_video',
+		'post_status'    => 'publish',
+		'posts_per_page' => $count,
+		'post__not_in'   => [ $post_id ],
+		'orderby'        => 'date',
+		'order'          => 'DESC',
+		'fields'         => 'ids',
+		'no_found_rows'  => true,
+	];
+	$in_site = [ 'key' => '_drtalks_video_slug', 'value' => $allowed, 'compare' => 'IN' ];
+
+	$ids    = [];
+	$expert = (string) get_post_meta( $post_id, '_drtalks_expert_slug', true );
+	if ( $expert !== '' ) {
+		$ids = get_posts( $base + [
+			'meta_query' => [ $in_site, [ 'key' => '_drtalks_expert_slug', 'value' => $expert ] ],
+		] );
+	}
+	if ( count( $ids ) < $count ) {
+		$rest = get_posts( array_merge( $base, [
+			'posts_per_page' => $count - count( $ids ),
+			'post__not_in'   => array_merge( [ $post_id ], $ids ),
+			'meta_query'     => [ $in_site ],
+		] ) );
+		$ids  = array_merge( $ids, $rest );
+	}
+	return array_map( 'intval', $ids );
+}
+
+/**
+ * Print the "More videos" row. Prints nothing when there are no other videos.
+ */
+function drtalks_render_more_videos( int $post_id, int $count = 3 ): void {
+	$ids = drtalks_get_more_videos( $post_id, $count );
+	if ( ! $ids ) {
+		return;
+	}
+	drtalks_get_template( 'partials/more-videos.php', [
+		'post_ids'    => $ids,
+		'archive_url' => drtalks_archive_url(),
+	] );
+}
+
+/**
+ * Print the "All videos" link that sits above a video's title.
+ */
+function drtalks_render_back_link(): void {
+	$url = drtalks_archive_url();
+	if ( $url === '' ) {
+		return;
+	}
+	printf(
+		'<p class="drtalks-back"><a class="drtalks-back-link" href="%s"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>%s</a></p>',
+		esc_url( $url ),
+		esc_html__( 'All videos', 'drtalks-videos' )
+	);
+}
+
+/**
+ * Print the row under the player: date and length on the left, the
+ * "Watch on DrTalks" link on the right.
+ */
+function drtalks_render_meta_row( array $m, bool $show_watch ): void {
+	$line  = drtalks_video_meta_line( $m );
+	$watch = $show_watch && ! empty( $m['drtalks_url'] );
+	if ( $line === '' && ! $watch ) {
+		return;
+	}
+	echo '<div class="drtalks-video-meta-row">';
+	if ( $line !== '' ) {
+		printf( '<p class="drtalks-video-meta">%s</p>', esc_html( $line ) );
+	}
+	if ( $watch ) {
+		drtalks_render_watch_link( (string) $m['drtalks_url'] );
+	}
+	echo '</div>';
+}
+
+/**
+ * Print the "Watch on DrTalks" link.
+ */
+function drtalks_render_watch_link( string $url ): void {
+	printf(
+		'<div class="drtalks-watch-cta"><a href="%s" class="drtalks-watch-link" target="_blank" rel="noopener noreferrer">%s<span class="drtalks-sr-only"> %s</span></a></div>',
+		esc_url( $url ),
+		esc_html__( 'Watch on DrTalks', 'drtalks-videos' ),
+		esc_html__( '(opens in a new tab)', 'drtalks-videos' )
+	);
+}
+
+/**
+ * The video player iframe. Every render path uses this.
+ */
+function drtalks_render_player( string $embed_url, string $title ): void {
+	printf(
+		'<div class="drtalks-video-player"><iframe src="%s" title="%s" loading="lazy" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>',
+		esc_url( drtalks_embed_url_with_time( $embed_url ) ),
+		/* translators: %s: video title. */
+		esc_attr( sprintf( __( 'Video player: %s', 'drtalks-videos' ), $title ) )
+	);
+}
+
+// --- The video page (archive) ------------------------------------------------
+
+/**
+ * Address of one page of the video page, with the visitor's search and filters
+ * carried along so paging keeps them.
+ */
+function drtalks_archive_page_url( int $page, array $filters ): string {
+	global $wp_rewrite;
+
+	$url = drtalks_archive_url();
+	if ( $url === '' ) {
+		$url = home_url( '/' );
+	}
+	if ( $page > 1 ) {
+		$url = ( $wp_rewrite && $wp_rewrite->using_permalinks() )
+			? trailingslashit( $url ) . user_trailingslashit( $wp_rewrite->pagination_base . '/' . $page, 'paged' )
+			: add_query_arg( 'paged', $page, $url );
+	}
+	$args = DrTalks_Post_Type::filters_to_query_args( $filters );
+	return $args ? add_query_arg( array_map( 'rawurlencode', $args ), $url ) : $url;
+}
+
+/**
+ * Page links under the video grid: previous, first, last, and two either side
+ * of the current page.
+ */
+function drtalks_render_archive_pagination( int $current, int $pages, array $filters ): string {
+	if ( $pages < 2 ) {
+		return '';
+	}
+	$out = '';
+	if ( $current > 1 ) {
+		$out .= sprintf( '<a class="prev page-numbers" href="%s">%s</a>', esc_url( drtalks_archive_page_url( $current - 1, $filters ) ), esc_html__( 'Previous', 'drtalks-videos' ) );
+	}
+	$prev = 0;
+	for ( $p = 1; $p <= $pages; $p++ ) {
+		if ( $p !== 1 && $p !== $pages && abs( $p - $current ) > 2 ) {
+			continue;
+		}
+		if ( $prev && $p > $prev + 1 ) {
+			$out .= '<span class="page-numbers dots" aria-hidden="true">&hellip;</span>';
+		}
+		if ( $p === $current ) {
+			$out .= sprintf( '<span aria-current="page" class="page-numbers current">%d</span>', $p );
+		} else {
+			$out .= sprintf(
+				'<a class="page-numbers" href="%s" aria-label="%s">%d</a>',
+				esc_url( drtalks_archive_page_url( $p, $filters ) ),
+				/* translators: %d: page number. */
+				esc_attr( sprintf( __( 'Page %d', 'drtalks-videos' ), $p ) ),
+				$p
+			);
+		}
+		$prev = $p;
+	}
+	if ( $current < $pages ) {
+		$out .= sprintf( '<a class="next page-numbers" href="%s">%s</a>', esc_url( drtalks_archive_page_url( $current + 1, $filters ) ), esc_html__( 'Next', 'drtalks-videos' ) );
+	}
+	return sprintf(
+		'<nav class="drtalks-pagination" aria-label="%s"><div class="nav-links">%s</div></nav>',
+		esc_attr__( 'Video pages', 'drtalks-videos' ),
+		$out
+	);
+}
+
+/**
+ * Everything under the search row on the video page: what was searched, the
+ * grid, the page links, or the "nothing found" message. Printed on page load
+ * and returned by the search request, so both draw the same markup.
+ */
+function drtalks_render_archive_results( WP_Query $query, array $filters ): string {
+	$total   = (int) $query->found_posts;
+	$active  = DrTalks_Post_Type::filters_active( $filters );
+	$base    = drtalks_archive_page_url( 1, [] );
+	$experts = DrTalks_Post_Type::archive_expert_options();
+	$close   = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+	ob_start();
+
+	if ( $active && $total > 0 ) {
+		$text = $filters['q'] !== ''
+			/* translators: 1: number of videos, 2: what the visitor searched for. */
+			? sprintf( _n( '%1$d video for "%2$s"', '%1$d videos for "%2$s"', $total, 'drtalks-videos' ), $total, $filters['q'] )
+			/* translators: %d: number of videos. */
+			: sprintf( _n( '%d video', '%d videos', $total, 'drtalks-videos' ), $total );
+		echo '<div class="drtalks-archive-status">';
+		printf( '<p class="drtalks-archive-status-text">%s</p>', esc_html( $text ) );
+		if ( $filters['expert'] !== '' && isset( $experts[ $filters['expert'] ] ) ) {
+			printf(
+				'<a class="drtalks-filter-chip" href="%s" data-drtalks-remove="%s">%s%s<span class="drtalks-sr-only"> %s</span></a>',
+				esc_url( drtalks_archive_page_url( 1, array_merge( $filters, [ 'expert' => '' ] ) ) ),
+				esc_attr( DrTalks_Post_Type::Q_EXPERT ),
+				esc_html( $experts[ $filters['expert'] ] ),
+				$close, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup.
+				esc_html__( 'Remove filter', 'drtalks-videos' )
+			);
+		}
+		$about = $filters['about'] !== '' ? DrTalks_Post_Type::resolve_about( $filters['about'] ) : null;
+		if ( $about ) {
+			printf(
+				'<a class="drtalks-filter-chip" href="%s" data-drtalks-remove="%s">%s%s<span class="drtalks-sr-only"> %s</span></a>',
+				esc_url( drtalks_archive_page_url( 1, array_merge( $filters, [ 'about' => '' ] ) ) ),
+				esc_attr( DrTalks_Post_Type::Q_ABOUT ),
+				esc_html( $about['name'] ),
+				$close, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup.
+				esc_html__( 'Remove filter', 'drtalks-videos' )
+			);
+		}
+		printf( '<a class="drtalks-clear-all" href="%s" data-drtalks-clear>%s</a>', esc_url( $base ), esc_html__( 'Clear all', 'drtalks-videos' ) );
+		echo '</div>';
+	}
+
+	if ( $query->posts ) {
+		echo '<div class="drtalks-video-grid">';
+		foreach ( $query->posts as $post ) {
+			echo drtalks_render_archive_card( (int) ( is_object( $post ) ? $post->ID : $post ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- content-archive-card.php escapes every value.
+		}
+		echo '</div>';
+		echo drtalks_render_archive_pagination( max( 1, (int) $query->get( 'paged' ) ), (int) $query->max_num_pages, $filters ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built.
+	} elseif ( $active ) {
+		echo '<div class="drtalks-no-results">';
+		printf(
+			'<p class="drtalks-no-results-title">%s</p>',
+			$filters['q'] !== ''
+				/* translators: %s: what the visitor searched for. */
+				? esc_html( sprintf( __( 'No videos match "%s"', 'drtalks-videos' ), $filters['q'] ) )
+				: esc_html__( 'No videos match', 'drtalks-videos' )
+		);
+		if ( $filters['q'] !== '' ) {
+			printf( '<p>%s</p>', esc_html__( 'Check the spelling or try a different word.', 'drtalks-videos' ) );
+		}
+		printf( '<p><a class="drtalks-button-outline" href="%s" data-drtalks-clear>%s</a></p>', esc_url( $base ), esc_html__( 'Clear search and filters', 'drtalks-videos' ) );
+		echo '</div>';
+	} else {
+		printf( '<p class="drtalks-no-results">%s</p>', esc_html__( 'No videos found.', 'drtalks-videos' ) );
+	}
+
+	return (string) ob_get_clean();
+}
+
+/**
+ * The whole video page: heading, search, filters and results. Used by the
+ * classic-theme template and the block-theme archive block.
+ */
+function drtalks_render_archive( WP_Query $query ): string {
+	$filters = DrTalks_Post_Type::archive_filters();
+
+	wp_enqueue_style( 'drtalks-frontend', DRTALKS_VIDEOS_URL . 'assets/frontend.css', [], DRTALKS_VIDEOS_VERSION );
+	wp_add_inline_style( 'drtalks-frontend', '.drtalks-archive-inner .drtalks-video-grid { --drtalks-cols: ' . max( 1, (int) get_option( 'drtalks_videos_per_row', 4 ) ) . '; }' );
+	wp_enqueue_script( 'drtalks-archive', DRTALKS_VIDEOS_URL . 'assets/archive.js', [], DRTALKS_VIDEOS_VERSION, true );
+	wp_localize_script( 'drtalks-archive', 'drtalksArchive', [
+		'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
+		'archiveUrl' => drtalks_archive_page_url( 1, [] ),
+		'searching'  => __( 'Searching', 'drtalks-videos' ),
+		'noMatches'  => __( 'No matches', 'drtalks-videos' ),
+		'clear'      => __( 'Clear filter', 'drtalks-videos' ),
+	] );
+
+	return drtalks_get_template_html( 'content-archive.php', [
+		'heading'        => (string) get_option( 'drtalks_archive_heading', 'Videos Archive' ),
+		'archive_url'    => drtalks_archive_page_url( 1, [] ),
+		'filters'        => $filters,
+		'filters_active' => DrTalks_Post_Type::filters_active( $filters ),
+		'experts'        => DrTalks_Post_Type::archive_expert_options(),
+		'about_options'  => DrTalks_Post_Type::archive_about_options(),
+		'sort'           => $filters['sort'] !== '' ? $filters['sort'] : DrTalks_Post_Type::default_sort(),
+		'total'          => (int) $query->found_posts,
+		'results_html'   => drtalks_render_archive_results( $query, $filters ),
+	] );
+}
+
+// --- Videos grid (block and [drtalks_videos] shortcode) ------------------------
+
+/**
+ * A few videos in a grid, for any page: the newest three on a homepage, say.
+ *
+ * @param array $args {
+ *     @type int    $count   How many videos (1 to 24). Default 3.
+ *     @type int    $columns Videos in a row on desktop (1 to 6). Default 3.
+ *     @type string $expert  Only this connected expert's videos (their DrTalks slug). Default all.
+ *     @type string $about   Only videos with this health area, condition or symptom, as
+ *                           "area.<slug>", "condition.<slug>" or "symptom.<slug>". Default all.
+ *     @type string $order   'newest' or 'oldest'. Default: the order set in Appearance.
+ *     @type bool   $link    Show an "All videos" link to the video page. Default true.
+ *     @type string $heading Optional heading above the grid.
+ * }
+ */
+function drtalks_render_videos_grid( array $args = [] ): string {
+	$count   = min( 24, max( 1, (int) ( $args['count'] ?? 3 ) ) );
+	$columns = min( 6, max( 1, (int) ( $args['columns'] ?? 3 ) ) );
+	$heading = trim( (string) ( $args['heading'] ?? '' ) );
+	$link    = ! isset( $args['link'] ) || $args['link'];
+
+	$filters = DrTalks_Post_Type::archive_filters( [
+		DrTalks_Post_Type::Q_EXPERT => (string) ( $args['expert'] ?? '' ),
+		DrTalks_Post_Type::Q_ABOUT  => (string) ( $args['about'] ?? '' ),
+		DrTalks_Post_Type::Q_SORT   => (string) ( $args['order'] ?? '' ),
+	] );
+
+	// Asked for one expert or one health area, condition or symptom that this
+	// site doesn't have: show nothing rather than every video.
+	if ( ( trim( (string) ( $args['expert'] ?? '' ) ) !== '' && $filters['expert'] === '' )
+		|| ( trim( (string) ( $args['about'] ?? '' ) ) !== '' && $filters['about'] === '' ) ) {
+		return '';
+	}
+
+	$query_args = DrTalks_Post_Type::archive_query_args( $filters );
+	if ( $query_args === null ) {
+		return '';
+	}
+	$query_args['posts_per_page'] = $count;
+	$query_args['no_found_rows']  = true;
+	$posts                        = get_posts( $query_args + [ 'fields' => 'ids' ] );
+	if ( ! $posts ) {
+		return '';
+	}
+
+	wp_enqueue_style( 'drtalks-frontend', DRTALKS_VIDEOS_URL . 'assets/frontend.css', [], DRTALKS_VIDEOS_VERSION );
+
+	$archive_url = $link ? drtalks_archive_url() : '';
+	$title_tag   = $heading !== '' ? 'h3' : 'h2';
+
+	ob_start();
+	?>
+	<div class="drtalks-videos-grid-block">
+		<?php if ( $heading !== '' || $archive_url !== '' ) : ?>
+		<div class="drtalks-more-header">
+			<?php if ( $heading !== '' ) : ?>
+			<h2 class="drtalks-more-heading"><?php echo esc_html( $heading ); ?></h2>
+			<?php endif; ?>
+			<?php if ( $archive_url !== '' ) : ?>
+			<a class="drtalks-more-all" href="<?php echo esc_url( $archive_url ); ?>"><?php esc_html_e( 'All videos', 'drtalks-videos' ); ?></a>
+			<?php endif; ?>
+		</div>
+		<?php endif; ?>
+		<div class="drtalks-video-grid" style="--drtalks-cols:<?php echo (int) $columns; ?>">
+			<?php foreach ( $posts as $drtalks_grid_id ) : ?>
+				<?php echo drtalks_render_archive_card( (int) $drtalks_grid_id, $title_tag ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- content-archive-card.php escapes every value. ?>
+			<?php endforeach; ?>
+		</div>
+	</div>
+	<?php
+	return (string) ob_get_clean();
 }

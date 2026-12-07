@@ -27,6 +27,10 @@ $drtv_faq = [
 		__( 'Changes arrive within a day. Click Check now on the Videos screen to bring them in sooner.', 'drtalks-videos' ),
 	],
 	[
+		__( 'The health area, condition or symptom filter isn\'t on my video page', 'drtalks-videos' ),
+		__( 'It shows once your videos have health areas, conditions or symptoms on DrTalks. They arrive with the daily check. Click Check now on the Videos screen to bring them in sooner.', 'drtalks-videos' ),
+	],
+	[
 		__( 'My name or photo looks wrong', 'drtalks-videos' ),
 		__( 'These come from your DrTalks expert page. Update them there and your site follows within a day.', 'drtalks-videos' ),
 	],
@@ -55,6 +59,31 @@ $drtv_faq = [
 				<p class="drtv-strong"><?php esc_html_e( 'Paste a shortcode', 'drtalks-videos' ); ?></p>
 				<p class="drtv-cap"><?php esc_html_e( 'On the Videos screen, click Shortcode under any video, then paste it where you want it.', 'drtalks-videos' ); ?></p>
 			</div>
+			<div class="drtv-tintbox">
+				<p class="drtv-eyebrow"><?php esc_html_e( 'A few at once', 'drtalks-videos' ); ?></p>
+				<p class="drtv-strong"><?php esc_html_e( 'Add the DrTalks Videos Grid block', 'drtalks-videos' ); ?></p>
+				<p class="drtv-cap"><?php esc_html_e( 'Shows your newest videos in a grid, like three on your homepage. In a page builder, paste this shortcode instead:', 'drtalks-videos' ); ?> <code>[drtalks_videos]</code></p>
+			</div>
+		</div>
+	</section>
+
+	<section class="drtv-card">
+		<h2 class="drtv-h2"><?php esc_html_e( 'Make It Yours', 'drtalks-videos' ); ?></h2>
+		<div class="drtv-faq">
+			<p class="drtv-strong"><?php esc_html_e( 'Add your own button under every video', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap"><?php esc_html_e( 'In Appearance, fill in Your Main Button with its text and link, like a booking page or your newsletter. It shows after the description on every video.', 'drtalks-videos' ); ?></p>
+		</div>
+		<div class="drtv-faq">
+			<p class="drtv-strong"><?php esc_html_e( 'Give one video a different button, or none', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap"><?php esc_html_e( 'On the Videos screen, click Add a button under that video. Its button stays put when DrTalks updates the video.', 'drtalks-videos' ); ?></p>
+		</div>
+		<div class="drtv-faq">
+			<p class="drtv-strong"><?php esc_html_e( 'Match your site\'s colors', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap"><?php esc_html_e( 'In Appearance, pick an Accent Color. Buttons, links and page numbers use it. Fonts come from your theme.', 'drtalks-videos' ); ?></p>
+		</div>
+		<div class="drtv-faq">
+			<p class="drtv-strong"><?php esc_html_e( 'Keep long descriptions short', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap"><?php esc_html_e( 'In Appearance, turn on Shorten long descriptions. Visitors see the first few lines and a Show more link. Search engines still read the whole description.', 'drtalks-videos' ); ?></p>
 		</div>
 	</section>
 
@@ -78,7 +107,7 @@ $drtv_faq = [
 	<section class="drtv-card drtv-card--flat drtv-row drtv-row--between">
 		<div class="drtv-grow">
 			<p class="drtv-strong"><?php esc_html_e( 'For developers', 'drtalks-videos' ); ?></p>
-			<p class="drtv-cap"><?php esc_html_e( 'Every shortcode, theme template overrides, custom queries, and filters.', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap"><?php esc_html_e( 'Every shortcode and its options, theme template overrides, custom queries, and filters.', 'drtalks-videos' ); ?></p>
 		</div>
 		<a class="drtv-btn" href="<?php echo esc_url( admin_url( 'admin.php?page=' . DrTalks_Admin_Page::SLUG_DOCS ) ); ?>"><?php esc_html_e( 'Open developer docs', 'drtalks-videos' ); ?></a>
 	</section>

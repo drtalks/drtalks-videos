@@ -1,13 +1,22 @@
 /*
  * DrTalks Videos — frontend styles
- * A bare sans-serif fallback is set via :where() (zero specificity) so any theme
- * font-family rule — even body-level — will override it automatically.
- * font-size and margin/padding/line-height are set explicitly throughout.
+ *
+ * Fonts come from the theme. A bare sans-serif fallback is set via :where()
+ * (zero specificity) so any theme font-family rule, even body-level, overrides
+ * it automatically. Sizes, spacing and line-heights are set explicitly.
+ *
+ * The accent color is set in DrTalks Videos > Appearance and arrives as two
+ * CSS variables printed with this stylesheet:
+ *   --drtalks-accent      buttons, links, the current page number
+ *   --drtalks-on-accent   text on top of the accent (black or white)
+ * A theme can also set --drtalks-sticky-top, the gap the Video style sidebar
+ * keeps from the top of the screen (for a sticky site header).
  */
 
 /* Zero-specificity fallback — themes override this for free */
 :where(.drtalks-archive-inner),
-:where(.drtalks-single-video) {
+:where(.drtalks-single-video),
+:where(.drtalks-videos-grid-block) {
     font-family: sans-serif;
 }
 
@@ -16,6 +25,21 @@
     max-width: 100%;
 }
 
+/* Text for screen readers only */
+.drtalks-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---- Player ---------------------------------------------------------------- */
+
 /* 16:9 responsive video wrapper */
 .drtalks-video-player {
     position: relative;
@@ -23,7 +47,7 @@
     height: 0;
     overflow: hidden;
     background: #000;
-    border-radius: 4px;
+    border-radius: 8px;
 }
 
 .drtalks-video-player iframe {
@@ -35,7 +59,137 @@
     border: 0;
 }
 
-/* Transcript accordion */
+.drtalks-video-thumbnail-fallback {
+    display: block;
+    width: 100%;
+    max-height: 500px;
+    object-fit: cover;
+}
+
+/* ---- Buttons and links ----------------------------------------------------- */
+
+/* The site owner's own button, shown after the description */
+.drtalks-cta {
+    margin: 0 0 28px;
+}
+
+.drtalks-cta-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 24px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background: var(--drtalks-accent, #104b54);
+    color: var(--drtalks-on-accent, #fff);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: opacity .15s ease;
+}
+
+.drtalks-cta-button:hover,
+.drtalks-cta-button:focus {
+    color: var(--drtalks-on-accent, #fff);
+    opacity: .88;
+}
+
+/* "Watch on DrTalks": a quiet link, so it doesn't compete with the site owner's own button */
+.drtalks-watch-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--drtalks-accent, #104b54);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: underline;
+}
+
+.drtalks-watch-link:hover {
+    color: var(--drtalks-accent, #104b54);
+    text-decoration: none;
+}
+
+/* Outlined button: "Clear search and filters" */
+.drtalks-button-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    box-sizing: border-box;
+    border: 1px solid #c7cccd;
+    border-radius: 8px;
+    background: #fff;
+    color: #1a1a1a;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+.drtalks-button-outline:hover {
+    border-color: #8a9193;
+    background: #f5f6f6;
+    color: #1a1a1a;
+}
+
+.drtalks-watch-cta {
+    margin: 0;
+}
+
+/* Row under the player: date and length on the left, Watch on DrTalks on the right */
+.drtalks-video-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 14px 0 24px;
+}
+
+.drtalks-video-meta-row .drtalks-watch-cta {
+    margin-left: auto;
+}
+
+.drtalks-video-meta {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: #5c6466;
+}
+
+/* "All videos" above the title */
+.drtalks-back {
+    margin: 0 0 4px;
+}
+
+.drtalks-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    color: var(--drtalks-accent, #104b54);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.drtalks-back-link:hover {
+    color: var(--drtalks-accent, #104b54);
+    text-decoration: underline;
+}
+
+/* ---- Transcript accordion (the [drtalks_video_transcript dropdown="1"] shortcode) ---- */
+
 .drtalks-video-transcript {
     margin-top: 16px;
 }
@@ -64,14 +218,15 @@
 
 /* ---- Chapters / Transcript panel ------------------------------------------
    Rows are rendered server-side from synced data; assets/player-bridge.js adds
-   tab switching, click-to-seek, the .is-active playback highlight, and the
-   transcript search. */
+   tab switching, click-to-seek, the .is-active playback highlight, keyboard
+   movement between rows, and the transcript search. */
 
 .drtalks-media-panel {
     margin-top: 16px;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
+    border: 1px solid #e4e6e7;
+    border-radius: 10px;
     background: #fff;
+    color: #1a1a1a;
 }
 
 .drtalks-media-panel [hidden] {
@@ -82,8 +237,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 14px;
-    border-bottom: 1px solid #ececec;
+    padding: 12px;
+    border-bottom: 1px solid #e4e6e7;
 }
 
 .drtalks-panel-heading {
@@ -91,35 +246,37 @@
     font-weight: 700;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: #888;
+    color: #5c6466;
     margin: 0;
+    padding: 6px 2px;
 }
 
 .drtalks-panel-tab {
-    padding: 6px 16px;
+    min-height: 44px;
+    padding: 0 18px;
     border: 0;
     border-radius: 999px;
-    background: #f0f0f0;
+    background: #eceeef;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
     line-height: 1;
-    color: #333;
+    color: #1a1a1a;
     cursor: pointer;
     transition: background-color .15s ease, color .15s ease;
 }
 
 .drtalks-panel-tab:hover {
-    background: #e4e4e4;
+    background: #dfe2e3;
 }
 
 .drtalks-panel-tab.is-active {
-    background: #1a1a1a;
-    color: #fff;
+    background: var(--drtalks-accent, #104b54);
+    color: var(--drtalks-on-accent, #fff);
 }
 
 .drtalks-panel-section {
-    padding: 8px;
+    padding: 12px;
 }
 
 .drtalks-panel-section .drtalks-chapters-list {
@@ -129,8 +286,9 @@
 
 .drtalks-transcript-note {
     font-size: 0.75rem;
-    color: #999;
-    margin: 2px 6px 10px;
+    line-height: 1.5;
+    color: #5c6466;
+    margin: 10px 4px 0;
 }
 
 /* Transcript search */
@@ -138,27 +296,31 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin: 0 4px 10px;
+    margin: 0 0 10px;
 }
 
 .drtalks-search-input {
     flex: 1;
     min-width: 0;
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 999px;
-    background: #f2f2f2;
+    min-height: 44px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border: 1px solid #c7cccd;
+    border-radius: 8px;
+    background: #fff;
+    color: #1a1a1a;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: 0.9375rem;
 }
 
 .drtalks-search-input:focus {
-    outline: 2px solid #93b4f5;
+    outline: 2px solid var(--drtalks-accent, #104b54);
+    outline-offset: 1px;
 }
 
 .drtalks-search-count {
     font-size: 0.75rem;
-    color: #666;
+    color: #5c6466;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -168,12 +330,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     border: 0;
     border-radius: 999px;
-    background: #f0f0f0;
-    color: #555;
+    background: #eceeef;
+    color: #3a4143;
     font-size: 0.6rem;
     cursor: pointer;
     flex-shrink: 0;
@@ -181,7 +343,7 @@
 
 .drtalks-search-prev:hover,
 .drtalks-search-next:hover {
-    background: #e4e4e4;
+    background: #dfe2e3;
 }
 
 .drtalks-search-prev:disabled,
@@ -199,49 +361,20 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
     /* Top separation is padding (not margin) so the opaque background covers
        rows scrolling beneath while the heading is stuck. */
-    margin: 0 0 6px;
-    padding: 14px 10px 7px;
-    font-size: 0.82rem;
+    margin: 0 0 4px;
+    padding: 12px 10px 8px;
+    font-size: 0.875rem;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.4;
     color: #1a1a1a;
     background: #fff;
 }
 
-.drtalks-transcript-chapter::before,
-.drtalks-transcript-content h3::before {
-    content: '';
-    flex-shrink: 0;
-    width: 3px;
-    height: 14px;
-    border-radius: 2px;
-    background: #1a1a1a;
-}
-
-.drtalks-transcript-chapter::after,
-.drtalks-transcript-content h3::after {
-    content: '';
-    flex: 1;
-    min-width: 16px;
-    height: 1px;
-    background: #e6e6e6;
-}
-
 .drtalks-transcript-chapter:first-child,
 .drtalks-transcript-content h3:first-child {
-    padding-top: 7px;
-}
-
-/* The video-layout sidebar has an off-white ground — match it so the sticky
-   header stays opaque over the rows scrolling beneath. */
-.drtalks-yt-sidebar .drtalks-transcript-chapter,
-.drtalks-yt-sidebar .drtalks-transcript-content h3 {
-    background: #fafafa;
+    padding-top: 6px;
 }
 
 .drtalks-cue-row mark {
@@ -252,178 +385,175 @@
 
 .drtalks-cue-row.is-search-match {
     background: #fef3c7;
-    outline: 2px solid #f59e0b;
+    outline: 2px solid #b45309;
 }
 
-.drtalks-chapter-row {
+.drtalks-chapter-row,
+.drtalks-cue-row {
     display: flex;
     align-items: baseline;
     gap: 10px;
     width: 100%;
-    padding: 8px 10px;
+    min-height: 36px;
+    padding: 7px 10px;
+    box-sizing: border-box;
     border: 0;
     border-radius: 6px;
     background: transparent;
     text-align: left;
     font: inherit;
-    font-size: 0.9rem;
-    color: inherit;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: #3a4143;
     cursor: pointer;
     transition: background-color .15s ease;
 }
 
-.drtalks-chapter-row:hover {
-    background: #f0f0f0;
+.drtalks-chapter-row:hover,
+.drtalks-cue-row:hover {
+    background: #f2f3f3;
 }
 
-.drtalks-chapter-row.is-active {
-    background: #e8f0fe;
+.drtalks-chapter-row:focus-visible,
+.drtalks-cue-row:focus-visible,
+.drtalks-panel-tab:focus-visible {
+    outline: 2px solid var(--drtalks-accent, #104b54);
+    outline-offset: -2px;
+}
+
+/* The line being spoken right now */
+.drtalks-chapter-row.is-active,
+.drtalks-cue-row.is-active {
+    background: #eceeef;
+    color: #1a1a1a;
     font-weight: 600;
 }
 
-.drtalks-chapter-time {
+.drtalks-chapter-time,
+.drtalks-cue-time {
     flex-shrink: 0;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #666;
-    background: #efefef;
+    line-height: 1.4;
+    color: #3a4143;
+    background: #eceeef;
     border-radius: 999px;
     padding: 2px 8px;
     font-variant-numeric: tabular-nums;
 }
 
-/* The video-layout sidebar has its own border/background — flatten the nested
-   panel chrome there. */
-.drtalks-yt-sidebar .drtalks-media-panel {
-    margin-top: 0;
-    border: 0;
-    background: transparent;
-}
-
-.drtalks-yt-sidebar .drtalks-media-panel .drtalks-panel-header {
-    padding: 0 0 12px;
-}
-
-.drtalks-yt-sidebar .drtalks-media-panel .drtalks-panel-section {
-    padding: 8px 0;
+.drtalks-chapter-row.is-active .drtalks-chapter-time,
+.drtalks-cue-row.is-active .drtalks-cue-time {
+    background: var(--drtalks-accent, #104b54);
+    color: var(--drtalks-on-accent, #fff);
 }
 
 /* Synced transcript (timestamped cue rows rendered server-side from the video's
    parsed captions; falls back to static transcript HTML when no cues stored) */
 /* No scroll-behavior:smooth here — it turns the bridge's programmatic scrollTop
    follow into a smooth scroll, which some environments drop entirely. */
-.drtalks-transcript-content.drtalks-transcript-synced,
-.drtalks-yt-sidebar .drtalks-transcript-content.drtalks-transcript-synced {
+.drtalks-transcript-content.drtalks-transcript-synced {
     margin-top: 0;
     max-height: 400px;
     overflow-y: auto;
 }
 
-.drtalks-cue-row {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    width: 100%;
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    text-align: left;
-    font: inherit;
-    font-size: 0.85rem;
-    line-height: 1.55;
-    color: #555;
-    cursor: pointer;
-    transition: background-color .15s ease;
-}
-
-.drtalks-cue-row:hover {
-    background: #f0f0f0;
-}
-
-.drtalks-cue-row.is-active {
-    background: #e8f0fe;
-    color: #111;
-    font-weight: 500;
-}
-
-.drtalks-cue-time {
-    flex-shrink: 0;
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #666;
-    background: #efefef;
-    border-radius: 999px;
-    padding: 2px 7px;
-    font-variant-numeric: tabular-nums;
-}
-
-/* ---- Archive page --------------------------------------------------------- */
+/* ---- Video page (archive) -------------------------------------------------- */
 
 .drtalks-archive-inner {
     max-width: 1280px;
     margin: 0 auto;
     padding: 32px 24px 64px;
+    box-sizing: border-box;
 }
 
 /* Header row: title + count */
 .drtalks-archive-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 12px;
     margin-bottom: 24px;
 }
 
 .drtalks-archive-title {
-    font-size: 1.75rem;
+    font-size: 2rem;
     font-weight: 700;
     margin: 0;
-    line-height: 1.2;
+    line-height: 1.25;
 }
 
 .drtalks-archive-count {
     font-size: 0.875rem;
-    color: #888;
+    color: #5c6466;
     white-space: nowrap;
 }
 
-/* Search bar */
+.drtalks-archive-count[hidden] {
+    display: none;
+}
+
+/* Search and filters in one row; they wrap on narrow screens */
+.drtalks-archive-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 28px;
+}
+
+/* A theme using the first version of the archive template has the search box
+   in this wrapper instead of the form. */
 .drtalks-archive-search-wrap {
-    margin-bottom: 32px;
+    margin-bottom: 28px;
 }
 
 .drtalks-archive-search-box {
     display: flex;
     align-items: center;
     gap: 10px;
-    max-width: 480px;
-    border: 1.5px solid #d0d0d0;
+    flex: 1 1 320px;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    border: 1px solid #c7cccd;
     border-radius: 8px;
-    padding: 9px 14px;
+    padding: 0 12px;
     background: #fff;
+    color: #1a1a1a;
     transition: border-color .15s ease, box-shadow .15s ease;
 }
 
+.drtalks-archive-search-wrap .drtalks-archive-search-box {
+    max-width: 480px;
+}
+
 .drtalks-archive-search-box:focus-within {
-    border-color: #0d3c44;
-    box-shadow: 0 0 0 3px rgba(13, 60, 68, .1);
+    border-color: var(--drtalks-accent, #104b54);
+    box-shadow: 0 0 0 1px var(--drtalks-accent, #104b54);
 }
 
 .drtalks-search-icon {
     width: 18px;
     height: 18px;
     flex-shrink: 0;
-    color: #999;
+    color: #5c6466;
 }
 
-.drtalks-archive-search-input {
+.drtalks-archive-search-input,
+.drtalks-archive-search-input:focus {
     flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    margin: 0;
+    padding: 0;
     border: 0;
     outline: 0;
-    font-size: 0.975rem;
+    box-shadow: none;
     background: transparent;
     color: inherit;
-    min-width: 0;
+    font: inherit;
+    font-size: 0.9375rem;
 }
 
 .drtalks-archive-search-input::-webkit-search-cancel-button,
@@ -432,32 +562,202 @@
 }
 
 .drtalks-search-clear {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #aaa;
-    padding: 0;
-    line-height: 1;
-    flex-shrink: 0;
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: -6px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: #5c6466;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.drtalks-search-clear[hidden] {
+    display: none;
 }
 
 .drtalks-search-clear:hover {
-    color: #444;
+    background: #eceeef;
+    color: #1a1a1a;
 }
 
-/* Loading state
-   Use :not([hidden]) so the CSS display value never fights the [hidden] attribute.
-   Browsers set [hidden]{display:none} in their UA stylesheet, but author-level
-   display: flex would override it — this avoids that trap entirely. */
+.drtalks-archive-select {
+    flex: 0 1 190px;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 32px 0 12px;
+    box-sizing: border-box;
+    border: 1px solid #c7cccd;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #1a1a1a;
+    font: inherit;
+    font-size: 0.9375rem;
+}
+
+.drtalks-archive-select:focus-visible {
+    outline: 2px solid var(--drtalks-accent, #104b54);
+    outline-offset: 1px;
+}
+
+/* One searchable box for health areas, conditions and symptoms. Without
+   JavaScript it is a plain select; assets/archive.js swaps in a text box with
+   a list that narrows as you type. */
+.drtalks-archive-combo {
+    position: relative;
+    flex: 0 1 280px;
+    min-width: 0;
+}
+
+.drtalks-archive-combo .drtalks-archive-select {
+    display: block;
+    width: 100%;
+}
+
+.drtalks-combo-native {
+    display: none !important;
+}
+
+.drtalks-archive-select.drtalks-combo-input {
+    padding-right: 40px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+/* Room for the clear button as well, once something is picked */
+.drtalks-archive-combo.has-value .drtalks-combo-input {
+    padding-right: 72px;
+}
+
+.drtalks-archive-select.drtalks-combo-input:focus {
+    cursor: text;
+}
+
+/* Down arrow on the right; it turns over while the list is open */
+.drtalks-combo-arrow {
+    position: absolute;
+    top: 13px;
+    right: 12px;
+    display: flex;
+    color: #5c6466;
+    pointer-events: none;
+    transition: transform .15s ease;
+}
+
+.drtalks-combo-input[aria-expanded="true"] ~ .drtalks-combo-arrow {
+    transform: rotate(180deg);
+}
+
+/* The clear button sits just left of the arrow */
+.drtalks-combo-clear {
+    position: absolute;
+    top: 6px;
+    right: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: #5c6466;
+    cursor: pointer;
+}
+
+.drtalks-combo-clear[hidden] {
+    display: none;
+}
+
+.drtalks-combo-clear:hover {
+    background: #eceeef;
+    color: #1a1a1a;
+}
+
+.drtalks-combo-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 30;
+    min-width: 100%;
+    width: max-content;
+    max-width: min(360px, 90vw);
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    box-sizing: border-box;
+    list-style: none;
+    border: 1px solid #c7cccd;
+    border-radius: 8px;
+    background: #fff;
+    color: #1a1a1a;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+
+.drtalks-combo-list[hidden] {
+    display: none;
+}
+
+.drtalks-combo-list li {
+    margin: 0;
+    list-style: none;
+}
+
+.drtalks-combo-group {
+    padding: 10px 10px 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #5c6466;
+}
+
+.drtalks-combo-option {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 10px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    cursor: pointer;
+}
+
+.drtalks-combo-option:hover,
+.drtalks-combo-option.is-active {
+    background: #eceeef;
+}
+
+.drtalks-combo-option[aria-selected="true"] {
+    font-weight: 600;
+}
+
+.drtalks-combo-empty {
+    padding: 10px;
+    font-size: 0.9375rem;
+    color: #5c6466;
+}
+
+/* "Searching", shown above the dimmed grid.
+   :not([hidden]) so the display value never fights the [hidden] attribute. */
 .drtalks-search-loading:not([hidden]) {
     display: flex;
     align-items: center;
-    gap: 10px;
-    color: #666;
-    padding: 40px 0;
-    font-size: 0.95rem;
+    gap: 8px;
+    margin: 0 0 12px;
+    color: #1a1a1a;
+    font-size: 0.9375rem;
+    font-weight: 600;
 }
 
 @keyframes drtalks-spin {
@@ -465,52 +765,139 @@
 }
 
 .drtalks-spinner {
-    width: 18px;
-    height: 18px;
-    border: 2px solid #e0e0e0;
-    border-top-color: #0d3c44;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border: 2px solid #d9dedf;
+    border-top-color: var(--drtalks-accent, #104b54);
     border-radius: 50%;
     display: inline-block;
     animation: drtalks-spin .65s linear infinite;
     flex-shrink: 0;
 }
 
-/* Video card grid — columns controlled via --drtalks-cols CSS variable (set inline by PHP) */
+/* While results load, the grid stays where it is and dims. Nothing jumps. */
+.drtalks-archive-results {
+    transition: opacity .15s ease;
+}
+
+.drtalks-archive-results.is-loading {
+    opacity: .4;
+    pointer-events: none;
+}
+
+/* "6 videos for "gut health"" + the filters that are on + Clear all */
+.drtalks-archive-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+}
+
+.drtalks-archive-status-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.drtalks-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 1px solid #c7cccd;
+    border-radius: 999px;
+    background: #fff;
+    color: #1a1a1a;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.drtalks-filter-chip:hover {
+    border-color: #8a9193;
+    color: #1a1a1a;
+}
+
+.drtalks-clear-all,
+.drtalks-more-all {
+    color: var(--drtalks-accent, #104b54);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.drtalks-clear-all:hover,
+.drtalks-more-all:hover {
+    color: var(--drtalks-accent, #104b54);
+    text-decoration: none;
+}
+
+/* Nothing found */
+.drtalks-no-results {
+    text-align: center;
+    color: #5c6466;
+    padding: 56px 16px;
+    font-size: 0.9375rem;
+}
+
+.drtalks-no-results p {
+    margin: 0 0 14px;
+}
+
+.drtalks-no-results .drtalks-no-results-title {
+    color: #1a1a1a;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+/* ---- Video grid and cards -------------------------------------------------- */
+
+/* Columns come from --drtalks-cols: the "Videos in a row" setting on the video
+   page, or the block / shortcode's own columns. */
 .drtalks-video-grid {
     display: grid;
-    grid-template-columns: repeat(var(--drtalks-cols, 4), 1fr);
+    grid-template-columns: repeat(var(--drtalks-cols, 4), minmax(0, 1fr));
+    gap: 28px 24px;
+}
+
+/* As many cards as fit: "More videos" under a single video */
+.drtalks-video-grid.drtalks-video-grid--auto {
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
     gap: 20px;
 }
 
 @media (max-width: 1100px) {
-    .drtalks-video-grid { grid-template-columns: repeat(min(var(--drtalks-cols, 4), 3), 1fr); }
+    .drtalks-video-grid { grid-template-columns: repeat(min(var(--drtalks-cols, 4), 3), minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
-    .drtalks-video-grid { grid-template-columns: repeat(min(var(--drtalks-cols, 4), 2), 1fr); }
+    .drtalks-video-grid { grid-template-columns: repeat(min(var(--drtalks-cols, 4), 2), minmax(0, 1fr)); gap: 20px; }
 }
 
-@media (max-width: 440px) {
-    .drtalks-video-grid { grid-template-columns: 1fr; }
+/* Phones show one video per row */
+@media (max-width: 480px) {
+    .drtalks-video-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Video card */
 .drtalks-video-card {
+    border: 1px solid #e4e6e7;
     border-radius: 10px;
     overflow: hidden;
     background: #fff;
-    box-shadow: 0 1px 4px rgba(0,0,0,.07), 0 0 0 1px rgba(0,0,0,.05);
+    color: #1a1a1a;
+    margin: 0;
 }
 
-.drtalks-video-card:hover {}
-
 .drtalks-video-card:hover .drtalks-card-thumbnail img {
-    opacity: .9;
     transform: scale(1.03);
 }
 
 .drtalks-video-card:hover .drtalks-card-title {
-    color: #0d3c44;
+    color: var(--drtalks-accent, #104b54);
 }
 
 .drtalks-card-link {
@@ -521,13 +908,21 @@
     height: 100%;
 }
 
-/* Thumbnail */
+.drtalks-card-link:hover {
+    color: inherit;
+}
+
+.drtalks-card-link:focus-visible {
+    outline: 2px solid var(--drtalks-accent, #104b54);
+    outline-offset: -2px;
+    border-radius: 10px;
+}
+
 .drtalks-card-thumbnail {
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    background: #111;
-    border-radius: 10px 10px 0 0;
+    background: #2a3335;
     flex-shrink: 0;
 }
 
@@ -536,43 +931,43 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: opacity .2s ease, transform .2s ease;
+    transition: transform .2s ease;
 }
 
 .drtalks-card-thumbnail-placeholder {
     width: 100%;
     height: 100%;
-    background: linear-gradient(135deg, #1a2a2a 0%, #0d3c44 100%);
+    background: #2a3335;
 }
 
 .drtalks-card-duration {
     position: absolute;
     bottom: 8px;
     right: 8px;
-    background: rgba(0, 0, 0, .75);
+    background: rgba(0, 0, 0, .8);
     color: #fff;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    padding: 2px 7px;
+    line-height: 16px;
+    padding: 2px 6px;
     border-radius: 4px;
-    letter-spacing: .04em;
-    backdrop-filter: blur(4px);
+    font-variant-numeric: tabular-nums;
 }
 
-/* Card body */
 .drtalks-card-body {
-    padding: 12px 14px 14px;
+    padding: 14px;
     flex: 1;
     display: flex;
     flex-direction: column;
+    gap: 10px;
 }
 
 .drtalks-card-title {
-    font-size: 0.925rem;
+    font-size: 1rem;
     font-weight: 600;
-    margin: 0 0 10px;
+    margin: 0;
     padding: 0 !important;
-    line-height: 1.45;
+    line-height: 1.4;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -581,28 +976,24 @@
     flex: 1;
 }
 
-/* People section — single row: overlapping avatars + combined name */
+/* People: overlapping avatars + combined name, on one row */
 .drtalks-card-people {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid #f0f0f0;
     min-width: 0;
 }
 
-/* Overlapping avatar stack */
 .drtalks-card-avatars {
     display: flex;
     align-items: center;
     flex-shrink: 0;
 }
 
-/* Shared avatar */
 .drtalks-card-avatar {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     object-fit: cover;
     display: inline-flex;
@@ -618,37 +1009,36 @@
 }
 
 .drtalks-card-avatars .drtalks-card-avatar + .drtalks-card-avatar {
-    margin-left: -8px;
+    margin-left: -10px;
 }
 
 /* Initials fallback */
 .drtalks-card-avatar--initials {
-    background: linear-gradient(135deg, #0d3c44, #1a6272);
-    color: #fff;
+    background: #d9dedf;
+    color: #1a1a1a;
 }
 
 /* "+N more" overflow badge */
 .drtalks-card-avatar--more {
-    background: #e8f0f1;
-    color: #0d3c44;
-    font-size: 9px;
-    font-weight: 700;
+    background: #eceeef;
+    color: #1a1a1a;
+    font-size: 10px;
 }
 
-/* Combined names label */
 .drtalks-card-people-names {
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: #444;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: #5c6466;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
 }
 
-/* Pagination */
+/* ---- Page links ------------------------------------------------------------ */
+
 .drtalks-pagination {
-    margin-top: 48px;
+    margin-top: 40px;
     display: flex;
     justify-content: center;
 }
@@ -656,7 +1046,7 @@
 .drtalks-pagination .nav-links {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     flex-wrap: wrap;
     justify-content: center;
 }
@@ -665,132 +1055,138 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
+    min-width: 44px;
+    height: 44px;
     padding: 0 10px;
-    border-radius: 6px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: #444;
-    background: transparent;
+    box-sizing: border-box;
     border: 1px solid transparent;
-    transition: background .15s ease, border-color .15s ease, color .15s ease;
+    border-radius: 8px;
+    background: transparent;
+    color: #1a1a1a;
+    font-size: 0.9375rem;
+    font-weight: 600;
     line-height: 1;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
 }
 
 .drtalks-pagination a.page-numbers:hover {
-    background: #f0f4f5;
-    border-color: #d8e4e6;
-    color: #0d3c44;
+    background: #f2f3f3;
+    border-color: #c7cccd;
+    color: #1a1a1a;
 }
 
+/* The page you're on */
 .drtalks-pagination .page-numbers.current {
-    background: #0d3c44;
-    color: #fff;
-    border-color: #0d3c44;
-    font-weight: 600;
+    background: var(--drtalks-accent, #104b54);
+    border-color: var(--drtalks-accent, #104b54);
+    color: var(--drtalks-on-accent, #fff);
 }
 
 .drtalks-pagination .page-numbers.dots {
-    border: none;
-    color: #aaa;
+    border: 0;
+    color: #5c6466;
     min-width: 24px;
     padding: 0;
 }
 
 .drtalks-pagination .prev.page-numbers,
 .drtalks-pagination .next.page-numbers {
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: .02em;
-    padding: 0 14px;
-    color: #0d3c44;
-    border-color: #c8d8da;
+    padding: 0 18px;
+    border-color: #c7cccd;
+    background: #fff;
 }
 
-.drtalks-pagination .prev.page-numbers:hover,
-.drtalks-pagination .next.page-numbers:hover {
-    background: #0d3c44;
-    border-color: #0d3c44;
-    color: #fff;
-}
-
-/* No-results message */
-.drtalks-no-results {
-    text-align: center;
-    color: #777;
-    padding: 56px 16px;
-    font-size: 1rem;
-}
-
-/* ---- Single video page ---------------------------------------------------- */
-
-.drtalks-video-player {
-    position: relative;
-    padding-bottom: 56.25%;
-    height: 0;
-    overflow: hidden;
-}
-
-.drtalks-video-player iframe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-}
-
-.drtalks-video-thumbnail-fallback {
-    display: block;
-    width: 100%;
-    max-height: 500px;
-    object-fit: cover;
-}
+/* ---- Single video: Blog style (one column) --------------------------------- */
 
 .drtalks-video-content {
     max-width: 760px;
     margin: 0 auto;
+    padding: 20px 16px 64px;
+}
+
+/* Embedded with the block or shortcode: spacing unchanged from earlier versions */
+.drtalks-block-embed .drtalks-video-content {
     padding: 32px 16px 64px;
 }
 
 .drtalks-video-title {
-    font-size: 2rem;
+    font-size: 2.125rem;
     font-weight: 700;
     line-height: 1.25;
+    margin: 0 0 20px;
+}
+
+.drtalks-block-embed .drtalks-video-title {
+    font-size: 2rem;
     margin: 16px 0 12px;
-}
-
-.drtalks-watch-cta {
-    text-align: right;
-    margin: 6px 0 20px;
-}
-
-.drtalks-watch-link {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #0d3c44;
-    text-decoration: underline;
-}
-
-.drtalks-watch-link:hover {
-    color: #0d3c44;
-    text-decoration: none;
 }
 
 .drtalks-video-description {
     font-size: 1rem;
     line-height: 1.75;
-    margin-top: 20px;
-    margin-bottom: 28px;
+    margin: 0 0 24px;
+}
+
+/* Shortened description ("Shorten long descriptions" in Appearance). The full
+   text is always in the page; assets/description.js adds .is-collapsed only
+   when it is long enough to need it. The fade is a mask, so it works on any
+   background color. */
+.drtalks-video-description.is-collapsed {
+    max-height: 7em; /* four lines at this block's 1.75 line height */
+    overflow: hidden;
+    margin-bottom: 0;
+    -webkit-mask-image: linear-gradient(#000 65%, transparent);
+    mask-image: linear-gradient(#000 65%, transparent);
+}
+
+.drtalks-desc-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--drtalks-accent, #104b54);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.drtalks-desc-toggle:hover {
+    color: var(--drtalks-accent, #104b54);
+    background: none;
+    text-decoration: none;
+}
+
+/* Links in the description use the accent color */
+.drtalks-video-description a,
+.drtalks-video-description a:visited {
+    color: var(--drtalks-accent, #104b54);
+    text-decoration: underline;
+}
+
+.drtalks-video-description a:hover {
+    color: var(--drtalks-accent, #104b54);
+    text-decoration: none;
+}
+
+.drtalks-video-description > :first-child {
+    margin-top: 0;
+}
+
+.drtalks-video-description > :last-child {
+    margin-bottom: 0;
 }
 
 /* Expert bio section */
 .drtalks-expert-bio {
     margin-top: 40px;
     padding-top: 28px;
-    border-top: 2px solid #e0e0e0;
+    border-top: 1px solid #e4e6e7;
 }
 
 /* Guest bios section */
@@ -799,11 +1195,11 @@
 }
 
 .drtalks-expert-heading {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: #888;
+    color: #5c6466;
     margin: 0 0 16px;
 }
 
@@ -811,6 +1207,10 @@
     display: flex;
     gap: 20px;
     align-items: flex-start;
+}
+
+.drtalks-guest-card + .drtalks-guest-card {
+    margin-top: 24px;
 }
 
 .drtalks-expert-photo {
@@ -827,66 +1227,110 @@
 }
 
 .drtalks-expert-name {
-    font-size: 1.15rem;
+    font-size: 1.125rem;
     font-weight: 700;
+    line-height: 1.35;
     margin: 0 0 3px;
 }
 
 .drtalks-expert-title {
-    font-size: 0.9rem;
-    color: #444;
+    font-size: 0.875rem;
+    color: #5c6466;
     margin: 0 0 2px;
 }
 
 .drtalks-expert-credentials {
-    font-size: 0.85rem;
-    color: #777;
+    font-size: 0.875rem;
+    color: #5c6466;
     margin: 0 0 10px;
 }
 
 .drtalks-expert-bio-text {
-    font-size: 0.95rem;
-    line-height: 1.7;
+    font-size: 0.9375rem;
+    line-height: 1.6;
     margin-top: 8px;
 }
 
 .drtalks-expert-profile-link {
     display: inline-block;
     margin-top: 12px;
-    font-size: 0.875rem;
-    color: #0d3c44;
+    font-size: 0.9375rem;
+    color: var(--drtalks-accent, #104b54);
     text-decoration: underline;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .drtalks-expert-profile-link:hover {
+    color: var(--drtalks-accent, #104b54);
     text-decoration: none;
 }
 
 @media ( max-width: 600px ) {
     .drtalks-expert-card {
         flex-direction: column;
-        align-items: center;
-        text-align: center;
     }
-    .drtalks-expert-profile-link {
-        display: block;
+    .drtalks-video-title {
+        font-size: 1.5rem;
+    }
+    /* The site owner's button goes full width on a phone */
+    .drtalks-cta-button {
+        width: 100%;
     }
 }
 
-/* ---- Video Page layout — YouTube-style two-column ------------------------- */
+/* ---- More videos (under a single video) and the videos grid block ---------- */
+
+.drtalks-more-videos {
+    margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid #e4e6e7;
+}
+
+.drtalks-more-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.drtalks-more-heading {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0;
+}
+
+/* With no heading, the "All videos" link sits on the right on its own */
+.drtalks-more-header .drtalks-more-all:only-child {
+    margin-left: auto;
+}
+
+/* ---- Single video: Video style (two columns) ------------------------------- */
 
 .drtalks-layout-video {
     max-width: 100%;
+}
+
+.drtalks-yt-outer,
+.drtalks-yt-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 20px 64px;
+    box-sizing: border-box;
 }
 
 .drtalks-yt-wrap {
     display: flex;
     align-items: flex-start;
     gap: 28px;
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 24px 20px 64px;
+}
+
+.drtalks-yt-outer .drtalks-yt-wrap {
+    max-width: none;
+    margin: 0;
+    padding: 0;
 }
 
 /* Left column */
@@ -895,59 +1339,80 @@
     min-width: 0;
 }
 
-.drtalks-yt-main .drtalks-video-player {
-    border-radius: 4px;
-    overflow: hidden;
-    margin-bottom: 0;
+.drtalks-yt-main .drtalks-video-title {
+    font-size: 1.75rem;
+    margin: 16px 0 0;
 }
 
-
-.drtalks-yt-main .drtalks-watch-cta {
-    margin-bottom: 16px;
-}
-
-.drtalks-yt-main .drtalks-video-description {
-    margin-bottom: 28px;
-}
-
-/* Right column — transcript sidebar */
+/* Right column — transcript and chapters. It follows the screen as the page
+   scrolls and is as tall as the screen allows, so the transcript uses the room
+   instead of a short fixed box. */
 .drtalks-yt-sidebar {
-    width: 350px;
+    --drtalks-sidebar-top: var(--drtalks-sticky-top, 80px);
+    width: 360px;
     flex-shrink: 0;
     position: sticky;
-    top: 80px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
-    border: 1px solid #e0e0e0;
-    border-radius: 6px;
-    background: #fafafa;
-    padding: 16px 18px;
+    top: var(--drtalks-sidebar-top);
+    height: calc(100vh - var(--drtalks-sidebar-top) - 24px);
+    min-height: 320px;
 }
 
-.drtalks-sidebar-heading {
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: #888;
-    margin: 0 0 14px;
+.drtalks-yt-sidebar .drtalks-media-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin-top: 0;
+    box-sizing: border-box;
 }
 
-.drtalks-yt-sidebar .drtalks-transcript-content {
+.drtalks-yt-sidebar .drtalks-panel-section {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.drtalks-yt-sidebar .drtalks-chapters-list,
+.drtalks-yt-sidebar .drtalks-transcript-content,
+.drtalks-yt-sidebar .drtalks-transcript-content.drtalks-transcript-synced {
+    flex: 1;
+    min-height: 0;
     max-height: none;
-    overflow-y: visible;
-    font-size: 0.9em;
-    line-height: 1.75;
-    color: #333;
+    overflow-y: auto;
 }
 
 @media ( max-width: 900px ) {
     .drtalks-yt-wrap {
         flex-direction: column;
+        align-items: stretch;
     }
+    /* One column: the transcript goes back to a box you scroll inside */
     .drtalks-yt-sidebar {
         width: 100%;
         position: static;
+        height: auto;
+        min-height: 0;
+    }
+    .drtalks-yt-sidebar .drtalks-media-panel {
+        display: block;
+        height: auto;
+    }
+    .drtalks-yt-sidebar .drtalks-panel-section {
+        display: block;
+    }
+    .drtalks-yt-sidebar .drtalks-chapters-list,
+    .drtalks-yt-sidebar .drtalks-transcript-content,
+    .drtalks-yt-sidebar .drtalks-transcript-content.drtalks-transcript-synced {
         max-height: 400px;
+    }
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+    .drtalks-spinner {
+        animation-duration: 2s;
+    }
+    .drtalks-card-thumbnail img,
+    .drtalks-archive-results {
+        transition: none;
     }
 }

@@ -4,7 +4,7 @@ Tags: video, embed, shortcode, block, transcript
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,26 +14,32 @@ Sync and embed DrTalks expert videos on any WordPress site.
 
 DrTalks Videos syncs and embeds videos from the DrTalks catalogue.
 
-Pull individual videos by slug, or auto-sync entire expert libraries on a schedule. Surface them via a public archive page, individual post pages, a block, the `[drtalks_video]` shortcode, or atomic shortcodes you can drop into theme templates.
+Connect your DrTalks expert profile and your videos stay in sync on their own, or pick individual videos one at a time. Surface them via a public archive page, individual post pages, a block, the `[drtalks_video]` shortcode, or atomic shortcodes you can drop into theme templates.
 
 **Requirements**
 
-* A permalink structure other than **Plain** (Settings → Permalinks). The plugin shows a warning banner if this isn't set; individual video pages return 404s on Plain.
-* Background jobs (sync, transcript fetch) run via Action Scheduler, bundled with the plugin. You can monitor them at Tools → Scheduled Actions.
+* A permalink structure other than **Plain** (Settings → Permalinks). If it isn't set, the Videos screen says so and offers **Switch it for me**; individual video pages return 404s on Plain.
+* Background jobs (the daily check, transcript fetch) run via Action Scheduler, bundled with the plugin. You can monitor them at Tools → Scheduled Actions.
 
 **Chapters & synced transcript**
 
 Videos with chapters and/or captions on DrTalks automatically get a Chapters/Transcript panel next to (or under) the player — tabbed when the video has both. Clicking a chapter or transcript line seeks the video to that timestamp, the currently-playing chapter/line is highlighted and kept in view during playback, and the transcript is searchable (match highlighting with previous/next navigation). Videos without captions fall back to the plain transcript HTML synced from DrTalks.
 
-Both come from the DrTalks API during sync, like all other video data. Chapters are stored directly; captions are fetched from the video's `.vtt` file and parsed into timestamped cues by a background job (`drtalks/fetch_cues`, visible under Tools → Scheduled Actions). Videos synced before this feature pick the data up on their next sync (scheduled, **Sync Now**, or **Update to Latest**). Seeking and playback-position highlighting talk to the embedded player over a small `postMessage` bridge (`assets/player-bridge.js`).
+Both come from the DrTalks API during sync, like all other video data. Chapters are stored directly; captions are fetched from the video's `.vtt` file and parsed into timestamped cues by a background job (`drtalks/fetch_cues`, visible under Tools → Scheduled Actions). Videos synced before this feature pick the data up the first time the site checks DrTalks after the plugin is updated. Seeking and playback-position highlighting talk to the embedded player over a small `postMessage` bridge (`assets/player-bridge.js`).
 
-**Admin UI**
+**Admin screens**
 
-The admin page (DrTalks Videos in the sidebar) has three boxes.
+DrTalks Videos in the sidebar has three screens.
 
-1. **Video Archive** — the public archive page is on by default; a "Disable Videos Archive" toggle turns it off. When disabled, you can still embed individual videos via shortcode or block, you just won't have a browse page. When on, the **Archive URL slug** controls the archive permalink (`/videos/`) and individual video URLs (`/videos/{video-slug}/`), and a copy-ready shortcode is shown.
-2. **Individual Videos** — search the DrTalks catalogue and add specific videos one at a time. Each added video becomes a post on your site that you can embed via shortcode or block. Removing a video deletes it from your site. Videos that belong to an active expert are managed in box 3 instead.
-3. **Expert Auto-Sync** — add up to 5 DrTalks experts. Their videos sync automatically on the schedule you choose (hourly, twice daily, daily, weekly, or manual). Each expert card shows their photo, name, and progress (e.g. "10 of 47 videos synced"), plus **Sync Now** (forces an immediate full sync) and **Remove** (deletes the expert and all their auto-synced videos). Click "Hide" on any auto-synced video to keep it off your site; hidden videos won't be re-added by future syncs. Click "Unhide" to restore.
+1. **Videos**: on a new install this opens on **Connect Your DrTalks Profile**: search for your name, pick up to 3 expert profiles, and their videos come over in the background. After that it lists every video on your site with search, a filter by expert and pages. Under each video you can build and copy its shortcode (choosing which parts show), **Hide** it, open it on DrTalks, or give it its own button. **Check now** looks for changes right away. **Add a single video** brings in any one video from DrTalks. The **Hidden** tab holds the videos you've hidden, each with **Bring back**.
+2. **Appearance**: turn your video page on or off, set its address and heading, how many videos show per row and per page, and newest or oldest first. Choose Video style (the default) or Blog style for single videos, show or hide the "Watch on DrTalks" link, shorten long descriptions, set your main button and pick an accent color. Changes save as you make them.
+3. **Help**: short answers to common questions, the developer docs, and how to reach DrTalks support.
+
+**Staying in sync**
+
+Once a day, and whenever you click **Check now**, the plugin compares your site with DrTalks. New videos are added. Videos that changed on DrTalks (title, description, image, transcript, host or guests) are updated. Videos that were taken down on DrTalks come off your site, and return on their own if they are published again. Titles, images and descriptions always come from DrTalks, so change them there.
+
+**Include guest appearances** (on by default) also shows videos where your expert is a guest on someone else's video. Hiding a video takes its page off your site, keeps it off through future checks, and sends old links to your video page.
 
 **Shortcodes**
 
@@ -44,10 +50,15 @@ The admin page (DrTalks Videos in the sidebar) has three boxes.
 * `description` — hides the description
 * `transcript` — hides the transcript
 * `author` — hides the expert bio
+* `button` — hides the button shown after the description
 
 Example — show only the title, description, and author:
 
 `[drtalks_video slug="dr-jane-smith-on-gut-health" video="0" transcript="0"]`
+
+`[drtalks_videos]` shows a few of your videos in a grid on any page, for example the newest three on your homepage. Attributes: `count` (default 3), `columns` (default 3), `expert` (one connected expert's DrTalks slug), `health_area`, `condition` or `symptom` (one DrTalks slug, to show only those videos), `order` (`newest` or `oldest`), `link` (set to `0` to hide the "All videos" link) and `heading`.
+
+`[drtalks_videos count="3" columns="3" heading="Latest videos"]`
 
 Atomic shortcodes for building custom layouts:
 
@@ -66,6 +77,20 @@ A missing video or empty field returns nothing, so they are safe to drop into a 
 
 Search for **DrTalks Video** in the block inserter. Pick a video by slug; the block renders the same content as `[drtalks_video]` with toggleable sections.
 
+Search for **DrTalks Videos Grid** to place a grid of your videos. Its settings match the `[drtalks_videos]` shortcode.
+
+**Your video page**
+
+Visitors can search your videos by title, description and transcript, filter by health area, condition or symptom, change the order, and filter by expert when two or more are connected. Each video page ends with more of your videos and a link back to the full list.
+
+**Your own button and color**
+
+In **Appearance** you can set a main button (text and link) that shows after the description on every video, and an accent color for buttons and links. On the **Videos** screen you can give any single video its own button, or none.
+
+**SEO plugins**
+
+If your site runs Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework, that plugin handles the description and social sharing tags for video pages, and DrTalks Videos adds the video structured data.
+
 **Theme integration**
 
 Each video gets its own page at `/{archive_slug}/{video-slug}/` when the archive is enabled. Each added video is a `drtalks_video` post, so you can query them with `WP_Query`. Use `DrTalks_Post_Type::get_allowed_video_slugs()` to get the slugs that should be publicly visible (selected videos plus active-expert videos, minus hidden ones), and `drtalks_get_video_meta( $post_id )` for a video's metadata.
@@ -82,7 +107,7 @@ The plugin requests video and expert data from the DrTalks REST API at `https://
 
 * What is requested: video search results, individual videos by slug (title, description, embed URL, thumbnail, duration, transcript, chapters, caption-file URL, expert and guest details), expert search results, individual experts by slug, and an expert's video list.
 * What is sent: the search terms, video slugs, expert slugs, and page numbers needed for those requests. No account credentials or visitor data are sent. As with any request made by WordPress, the request carries WordPress's default user agent, which includes your site's URL.
-* When: when an administrator searches for or adds videos or experts, clicks **Sync Now**, **Fetch Missing Videos**, **Update to Latest**, or **Unhide**, or uses the retry link in a sync-failure notice; on the scheduled background sync you choose (hourly, twice daily, daily, weekly, or manual/never); and in background jobs that fetch a missing transcript. If a page contains a DrTalks Video block for a video that has not been synced to the site yet, the video is fetched from the API the first time that page is rendered.
+* When: when an administrator searches for or adds videos or experts, clicks **Check now** or **Bring back**, or uses the retry link in a failure notice; on the daily background check; and in background jobs that fetch a missing transcript. If a page contains a DrTalks Video block for a video that has not been synced to the site yet, the video is fetched from the API the first time that page is rendered.
 
 **Caption files (.vtt)**
 
@@ -99,8 +124,8 @@ DrTalks privacy policy: https://drtalks.com/privacy-policy
 
 1. Upload the plugin folder to `wp-content/plugins/drtalks-videos/`, or install it from Plugins → Add New.
 2. Activate via Plugins → Installed Plugins.
-3. Go to Settings → Permalinks and click **Save** if the warning banner is visible.
-4. Open **DrTalks Videos** from the admin menu.
+3. You land on **Connect Your DrTalks Profile**. Search for your name, pick your profile and save.
+4. If the Videos screen says your site uses plain links, click **Switch it for me**.
 
 == Frequently Asked Questions ==
 
@@ -108,19 +133,52 @@ DrTalks privacy policy: https://drtalks.com/privacy-policy
 
 Go to Settings → Permalinks, pick any structure other than Plain (e.g. `/%postname%/`), and click Save.
 
-= An expert card shows only the slug, with no name or photo =
+= My newest video is missing, or an edit hasn't shown up =
 
-Click **Sync Now** on the expert card.
+New videos and changes arrive within a day. To get them right away, open the Videos screen and click **Check now**.
 
-= An expert says "syncing" forever =
+= A video disappeared from my site =
 
-Open Tools → Scheduled Actions and check the `drtalks` group. If actions are stuck in "pending", your server's cron isn't firing — click **Sync Now** on the expert card, or set up a real cron job hitting `wp-cron.php`.
+It was taken down on DrTalks, so it came off your site too. If it is published again, it returns on its own. Also look on the **Hidden** tab of the Videos screen, in case it was hidden there.
+
+= The health area, condition or symptom filter isn't on my video page =
+
+It shows once your videos have health areas, conditions or symptoms on DrTalks. They arrive with the daily check. Click **Check now** on the Videos screen to bring them in sooner.
+
+= The check never finishes =
+
+Open Tools → Scheduled Actions and check the `drtalks` group. If actions are stuck in "pending", your server's cron isn't firing. Set up a real cron job hitting `wp-cron.php`.
 
 = What happens when I uninstall the plugin? =
 
 Deleting the plugin from Plugins → Installed Plugins removes the plugin's files only. Your DrTalks video posts and plugin settings (archive on/off, expert list, hidden videos, etc.) stay in your database, so if you reinstall the plugin they are picked up again. To remove videos from your site, remove them (and any experts) on the DrTalks Videos admin page before deleting the plugin.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: admin screens for Videos, Appearance and Help replace the single settings page. New installs start on Connect Your DrTalks Profile.
+* New: Settings and Help links on the Plugins screen, a reminder to connect your profile, and a one-time note for Divi sites.
+* New: choose whether to include videos where your expert is a guest.
+* New: shortcode builders on the Videos screen, for a single video and for a grid of videos.
+* New: your own button after each video's description, set once in Appearance or per video on the Videos screen.
+* New: accent color setting for buttons and links, including links in video descriptions.
+* New: option to shorten long descriptions with a "Show more" link. The full text stays on the page.
+* New: DrTalks Videos Grid block and `[drtalks_videos]` shortcode to show a few videos on any page, optionally only one expert's or one health area, condition or symptom.
+* New: on your video page, filter by health area, condition or symptom, in one dropdown you can type in.
+* New: on your video page, filter by expert (when two or more are connected) and switch between newest and oldest first. The address keeps your search, so links and the back button work.
+* New: each video page shows the publish date and length, "More videos" and a link back to all videos.
+* Changed: syncing is now one daily check plus a Check now button. It adds new videos, updates the ones that changed, and takes down videos that were unpublished on DrTalks. The sync schedule setting is gone.
+* Changed: videos are ordered by their DrTalks publish date, newest first unless you choose oldest first.
+* Changed: hiding a video takes its page off your site and sends old links to your video page.
+* Changed: you can connect up to 3 experts (was 5). Sites that already have more keep them.
+* Changed: search on your video page now looks at descriptions and transcripts as well as titles.
+* Changed: Video style (player and transcript side by side) is now the default layout for new sites. Sites already running the plugin keep the layout they have.
+* Changed: in Video style the transcript uses the full height of the screen. In Blog style the title comes before the player.
+* Changed: "Watch on DrTalks" is now a text link.
+* Changed: works alongside Yoast SEO, Rank Math, All in One SEO, SEOPress and The SEO Framework without printing duplicate tags.
+* Fixed: search on your video page stopped working on sites with a page cache.
+* Fixed: videos longer than an hour show their length as 1:15:03.
+* Fixed: keyboard and screen reader improvements in the transcript and chapters panel.
 
 = 1.2.0 =
 * Initial release on WordPress.org.

@@ -150,12 +150,20 @@ class DrTalks_Scheduler {
 	 * Recurring fan-out: queue one sync_expert action per active expert.
 	 */
 	public static function run_sync_all_experts(): void {
-		// Set once by an upgrade that needs every video re-downloaded.
+		self::queue_check_all( self::take_pending_force() );
+	}
+
+	/**
+	 * Whether an upgrade asked for every video to be re-downloaded on the next
+	 * check. Clears the request, so it happens once. Both the daily check and
+	 * "Check now" use it, so an owner doesn't wait a day for an upgrade's data.
+	 */
+	public static function take_pending_force(): bool {
 		$force = (bool) get_option( DrTalks_Check::FORCE_OPTION );
 		if ( $force ) {
 			delete_option( DrTalks_Check::FORCE_OPTION );
 		}
-		self::queue_check_all( $force );
+		return $force;
 	}
 
 	/**

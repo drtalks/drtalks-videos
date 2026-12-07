@@ -14,6 +14,8 @@
  * @var string $expert_name
  * @var string $expert_photo  URL (may be empty).
  * @var array  $guests        Each item: ['name'=>string,'photo_url'=>string,...].
+ * @var string $title_tag     Heading tag for the title: h2 on the video page, h3 in a row under another heading.
+ * @var bool   $external      True when the card opens the video on DrTalks.com (the video page is turned off).
  *
  * @package DrTalksVideos
  */
@@ -21,6 +23,10 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+// Themes that override this file from an older version call it without these.
+$drtalks_title_tag = isset( $title_tag ) && in_array( $title_tag, [ 'h2', 'h3', 'h4' ], true ) ? $title_tag : 'h2';
+$drtalks_external  = ! empty( $external );
 
 // Build a flat list of all people: host first, then guests.
 $drtalks_people = [];
@@ -56,23 +62,23 @@ if ( count( $drtalks_all_names ) === 1 ) {
 }
 ?>
 <article class="drtalks-video-card">
-	<a href="<?php echo esc_url( $permalink ); ?>" class="drtalks-card-link">
+	<a href="<?php echo esc_url( $permalink ); ?>" class="drtalks-card-link"<?php echo $drtalks_external ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
 
 		<div class="drtalks-card-thumbnail">
 			<?php if ( $thumbnail ) : ?>
 			<img src="<?php echo esc_url( $thumbnail ); ?>"
-				alt="<?php echo esc_attr( $title ); ?>"
+				alt=""
 				loading="lazy">
 			<?php else : ?>
 			<div class="drtalks-card-thumbnail-placeholder"></div>
 			<?php endif; ?>
 			<?php if ( $duration ) : ?>
-			<span class="drtalks-card-duration"><?php echo esc_html( $duration ); ?></span>
+			<span class="drtalks-card-duration"><span class="drtalks-sr-only"><?php esc_html_e( 'Length:', 'drtalks-videos' ); ?> </span><?php echo esc_html( $duration ); ?></span>
 			<?php endif; ?>
 		</div>
 
 		<div class="drtalks-card-body">
-			<h2 class="drtalks-card-title"><?php echo esc_html( $title ); ?></h2>
+			<<?php echo esc_html( $drtalks_title_tag ); ?> class="drtalks-card-title"><?php echo esc_html( $title ); ?></<?php echo esc_html( $drtalks_title_tag ); ?>>
 
 			<?php if ( ! empty( $drtalks_people ) ) : ?>
 			<div class="drtalks-card-people">

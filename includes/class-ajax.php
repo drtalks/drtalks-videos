@@ -845,39 +845,47 @@ class DrTalks_Ajax {
 	 * Returns rendered HTML card fragments so the client-side template stays
 	 * consistent with the server-side loop output.
 	 */
+	/**
+	 * Search and filter the public video page. Returns the same results markup
+	 * the page prints on load.
+	 *
+	 * Deliberately has no nonce: it is read-only and returns only what the
+	 * public video page already shows. A nonce printed into that page outlives
+	 * its 12 to 24 hours on any site with a page cache, and search would then
+	 * fail for every visitor.
+	 */
 	public static function archive_search(): void {
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ?? '' ) ), 'drtalks_archive_search' ) ) {
-			wp_send_json_error( 'invalid_nonce', 403 );
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- public, read-only; see above.
+		$source = wp_unslash( $_REQUEST );
+		// Before filters existed the search term was sent as `q`. A cached copy of
+		// the old script may still send it that way.
+		$legacy = ! isset( $source[ DrTalks_Post_Type::Q_SEARCH ] ) && isset( $source['q'] );
+		if ( $legacy ) {
+			$source[ DrTalks_Post_Type::Q_SEARCH ] = $source['q'];
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing
 
-		$q = sanitize_text_field( wp_unslash( $_POST['q'] ?? '' ) );
-		if ( $q === '' ) {
-			wp_send_json_success( [ 'cards' => [], 'total' => 0 ] );
+		$filters = DrTalks_Post_Type::archive_filters( is_array( $source ) ? $source : [] );
+		$args    = DrTalks_Post_Type::archive_query_args( $filters );
+		if ( $args === null ) {
+			// Nothing to show: an empty query draws the "nothing found" message.
+			$args = [ 'post_type' => 'drtalks_video', 'post__in' => [ 0 ] ];
 		}
+		$query = new WP_Query( $args );
 
-		$allowed_slugs = DrTalks_Post_Type::get_allowed_video_slugs();
-		if ( empty( $allowed_slugs ) ) {
-			wp_send_json_success( [ 'cards' => [], 'total' => 0 ] );
+		$data = [
+			'html'   => drtalks_render_archive_results( $query, $filters ),
+			'total'  => (int) $query->found_posts,
+			'active' => DrTalks_Post_Type::filters_active( $filters ),
+			'url'    => drtalks_archive_page_url( 1, $filters ),
+		];
+		if ( $legacy ) {
+			$data['cards'] = [];
+			foreach ( $query->posts as $post ) {
+				$data['cards'][] = drtalks_render_archive_card( (int) $post->ID );
+			}
 		}
-
-		$query = new WP_Query( [
-			'post_type'      => 'drtalks_video',
-			'post_status'    => 'publish',
-			'posts_per_page' => 48,
-			's'              => $q,
-			'meta_query'     => [ [
-				'key'     => '_drtalks_video_slug',
-				'value'   => $allowed_slugs,
-				'compare' => 'IN',
-			] ],
-		] );
-
-		$cards = [];
-		foreach ( $query->posts as $post ) {
-			$cards[] = drtalks_render_archive_card( (int) $post->ID );
-		}
-
-		wp_send_json_success( [ 'cards' => $cards, 'total' => $query->found_posts ] );
+		wp_send_json_success( $data );
 	}
 }
 

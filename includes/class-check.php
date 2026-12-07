@@ -31,6 +31,20 @@ class DrTalks_Check {
 	/** When set, the next scheduled check re-downloads every video once. */
 	const FORCE_OPTION = 'drtalks_force_next_check';
 
+	/** Post meta: set once a video has been downloaded with its health areas, conditions and symptoms. */
+	const TERMS_META = '_drtalks_terms_synced';
+
+	/**
+	 * A video downloaded before the API sent health areas, conditions and
+	 * symptoms has none, and its modified time won't change just for that.
+	 * Such a video is downloaded once more on the next check, whatever caused
+	 * it to be missed (an upgrade that ran before the API had the fields, a
+	 * check that failed halfway).
+	 */
+	public static function needs_terms( int $post_id ): bool {
+		return ! get_post_meta( $post_id, self::TERMS_META, true );
+	}
+
 	/** Post meta on a draft post: why it is off the site. */
 	const OFF_META    = '_drtalks_off';
 	const OFF_HIDDEN  = 'hidden';   // The site owner hid it.
@@ -214,7 +228,7 @@ class DrTalks_Check {
 			}
 
 			$stored_modified = (string) get_post_meta( $post->ID, '_drtalks_modified_at', true );
-			if ( $force || ( $list_modified !== '' && $list_modified !== $stored_modified ) ) {
+			if ( $force || self::needs_terms( (int) $post->ID ) || ( $list_modified !== '' && $list_modified !== $stored_modified ) ) {
 				$data = $api->get_video( $slug );
 				if ( is_wp_error( $data ) ) {
 					$state['errors']++;
@@ -504,7 +518,7 @@ class DrTalks_Check {
 			}
 
 			$modified = (string) ( $data['_drtalks_modified_at'] ?? '' );
-			if ( $force || ( $modified !== '' && $modified !== (string) get_post_meta( $post->ID, '_drtalks_modified_at', true ) ) ) {
+			if ( $force || self::needs_terms( (int) $post->ID ) || ( $modified !== '' && $modified !== (string) get_post_meta( $post->ID, '_drtalks_modified_at', true ) ) ) {
 				$sync->apply( $post->ID, $data );
 			}
 			if ( $post->post_status !== 'publish' ) {

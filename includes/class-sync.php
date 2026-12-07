@@ -266,6 +266,14 @@ class DrTalks_Sync {
 			}
 		}
 
+		// Health areas, conditions and symptoms, for the filter on the video page.
+		if ( isset( $data['_drtalks_terms'] ) && is_array( $data['_drtalks_terms'] ) ) {
+			DrTalks_Post_Type::set_video_terms( $post_id, $data['_drtalks_terms'] );
+			// Marks the video as having them, even when DrTalks.com sent none,
+			// so the check stops downloading it again (see DrTalks_Check::needs_terms()).
+			update_post_meta( $post_id, DrTalks_Check::TERMS_META, 1 );
+		}
+
 		// Timestamped transcript cues are parsed from the video's .vtt captions
 		// file in a background job (server-side fetch, one-time per captions URL).
 		$captions_url = (string) ( $data['_drtalks_captions_url'] ?? '' );

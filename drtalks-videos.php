@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  DrTalks Videos
  * Description:  Sync and embed DrTalks expert videos on any WordPress site.
- * Version:      1.2.0
+ * Version:      1.3.0
  * Author:       DrTalks
  * Author URI:   https://drtalks.com
  * License:      GPL-2.0-or-later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DRTALKS_VIDEOS_VERSION', '1.2.0' );
+define( 'DRTALKS_VIDEOS_VERSION', '1.3.0' );
 define( 'DRTALKS_VIDEOS_FILE', __FILE__ );
 define( 'DRTALKS_VIDEOS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRTALKS_VIDEOS_URL', plugin_dir_url( __FILE__ ) );
@@ -27,7 +27,7 @@ define( 'DRTALKS_VIDEOS_URL', plugin_dir_url( __FILE__ ) );
 // Sites that connected more under an older version keep the ones they have.
 define( 'DRTALKS_VIDEOS_MAX_EXPERTS', 3 );
 // Bumped when stored data or schedules need a one-time upgrade (see drtalks_videos_maybe_upgrade()).
-define( 'DRTALKS_VIDEOS_DB_VERSION', 2 );
+define( 'DRTALKS_VIDEOS_DB_VERSION', 3 );
 
 if ( ! defined( 'DRTALKS_API_URL' ) ) {
 	define( 'DRTALKS_API_URL', 'https://account.drtalks.com/wp-json/drtalks/v1' );
@@ -55,6 +55,7 @@ require_once DRTALKS_VIDEOS_DIR . 'includes/class-block.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-shortcode.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-seo.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-divi-compat.php';
+require_once DRTALKS_VIDEOS_DIR . 'includes/class-touchpoints.php';
 
 register_activation_hook( __FILE__, 'drtalks_videos_activate' );
 register_deactivation_hook( __FILE__, 'drtalks_videos_deactivate' );
@@ -67,6 +68,7 @@ function drtalks_videos_activate(): void {
 	if ( class_exists( 'DrTalks_Scheduler' ) ) {
 		DrTalks_Scheduler::ensure_recurring_scheduled();
 	}
+	DrTalks_Touchpoints::on_activation();
 }
 
 function drtalks_videos_deactivate(): void {
@@ -83,6 +85,8 @@ add_action( 'init', [ 'DrTalks_Post_Type', 'init_templates' ] );
 // archive posts_per_page (e.g. Divi's et_custom_posts_per_page at priority 10),
 // otherwise the plugin's drtalks_videos_per_page setting gets overridden.
 add_action( 'pre_get_posts', [ 'DrTalks_Post_Type', 'filter_archive_query' ], 99 );
+// Search on the video page also looks in descriptions and transcripts.
+add_filter( 'posts_search', [ 'DrTalks_Post_Type', 'deep_search' ], 10, 2 );
 add_action( 'template_redirect', [ 'DrTalks_Post_Type', 'redirect_hidden' ] );
 add_action( 'init', [ 'DrTalks_Shortcode', 'init' ] );
 DrTalks_SEO::init();
@@ -95,6 +99,7 @@ DrTalks_Admin_Api::init();
 DrTalks_Debug::init_admin();
 DrTalks_Scheduler::init();
 DrTalks_Divi_Compat::init();
+DrTalks_Touchpoints::init();
 
 // Ensure the Action Scheduler recurring action is always registered.
 add_action( 'init', [ 'DrTalks_Scheduler', 'ensure_recurring_scheduled' ], 20 );
@@ -106,11 +111,25 @@ add_action( 'init', [ 'DrTalks_Scheduler', 'ensure_recurring_scheduled' ], 20 );
  * drtalks_sync_schedule option), and the first check after the upgrade
  * re-downloads every video once, so existing videos get their DrTalks.com
  * publish date, id, current title and anything that changed since they synced.
+ *
+ * DB version 3: the same one-time re-download, so existing videos get their
+ * health areas, conditions and symptoms for the filter on the video page.
+ * Also: Video style became the default single-video layout. A site already
+ * running the plugin that never picked a layout keeps Blog style, so its
+ * pages don't change on update.
  */
 function drtalks_videos_maybe_upgrade(): void {
 	if ( (int) get_option( 'drtalks_videos_db_version', 1 ) >= DRTALKS_VIDEOS_DB_VERSION ) {
 		return;
 	}
+	// A new install has nothing connected yet and takes the new default.
+	$existing_site = get_option( 'drtalks_setup_done' )
+		|| json_decode( (string) get_option( 'drtalks_expert_slugs', '[]' ), true )
+		|| json_decode( (string) get_option( 'drtalks_selected_videos', '[]' ), true );
+	if ( $existing_site && get_option( 'drtalks_video_template_style', null ) === null ) {
+		update_option( 'drtalks_video_template_style', 'theme' );
+	}
+
 	update_option( DrTalks_Check::FORCE_OPTION, 1, false );
 	DrTalks_Scheduler::reschedule_recurring();
 	update_option( 'drtalks_videos_db_version', DRTALKS_VIDEOS_DB_VERSION, false );

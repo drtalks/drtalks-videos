@@ -129,11 +129,13 @@ $drtv_archive = get_option( 'drtalks_archive_enabled', true ) ? home_url( '/' . 
 					<div class="drtv-actions">
 						<a class="drtv-btn drtv-btn--pri" href="<?php echo esc_url( $drtv_archive ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View page', 'drtalks-videos' ); ?></a>
 						<button type="button" class="drtv-btn" data-drtv="copy" data-copy="<?php echo esc_attr( $drtv_archive ); ?>"><?php esc_html_e( 'Copy link', 'drtalks-videos' ); ?></button>
+						<button type="button" class="drtv-btn" data-drtv="open-grid-shortcode" aria-haspopup="dialog"><?php esc_html_e( 'Grid shortcode', 'drtalks-videos' ); ?></button>
 					</div>
 				<?php else : ?>
 					<p class="drtv-strong"><?php esc_html_e( 'Turned off', 'drtalks-videos' ); ?></p>
 					<p class="drtv-cap"><?php esc_html_e( 'Place videos on your own pages with the DrTalks Video block or a shortcode.', 'drtalks-videos' ); ?></p>
 					<a class="drtv-btn" href="<?php echo esc_url( admin_url( 'admin.php?page=' . DrTalks_Admin_Page::SLUG_APPEARANCE ) ); ?>"><?php esc_html_e( 'Turn it on in Appearance', 'drtalks-videos' ); ?></a>
+					<button type="button" class="drtv-btn" data-drtv="open-grid-shortcode" aria-haspopup="dialog"><?php esc_html_e( 'Grid shortcode', 'drtalks-videos' ); ?></button>
 				<?php endif; ?>
 			</div>
 		</div>
@@ -221,6 +223,215 @@ $drtv_archive = get_option( 'drtalks_archive_enabled', true ) ? home_url( '/' . 
 		<div class="drtv-row drtv-row--between">
 			<p class="drtv-cap" id="drtv-add-video-count"></p>
 			<button type="button" class="drtv-btn drtv-btn--pri" data-drtv="close-add-video"><?php esc_html_e( 'Done', 'drtalks-videos' ); ?></button>
+		</div>
+	</div>
+</div>
+
+<div class="drtv drtv-modal" id="drtv-video-button" hidden>
+	<form class="drtv-dialog" role="dialog" aria-modal="true" aria-labelledby="drtv-video-button-title" novalidate>
+		<div>
+			<h2 class="drtv-h2" id="drtv-video-button-title"><?php esc_html_e( 'Button For This Video', 'drtalks-videos' ); ?></h2>
+			<p class="drtv-cap"><?php esc_html_e( 'Shown right after the description on this video\'s page.', 'drtalks-videos' ); ?></p>
+		</div>
+		<p class="drtv-strong drtv-rule" id="drtv-video-button-video"></p>
+
+		<div class="drtv-stack drtv-stack--tight" role="radiogroup" aria-label="<?php esc_attr_e( 'Which button to show', 'drtalks-videos' ); ?>">
+			<label class="drtv-choice">
+				<input type="radio" name="drtv_button_mode" value="main">
+				<span>
+					<span class="drtv-strong"><?php esc_html_e( 'Use my main button', 'drtalks-videos' ); ?></span>
+					<span class="drtv-cap">
+						<?php
+						$drtv_main_button = (string) get_option( 'drtalks_cta_text', '' );
+						if ( $drtv_main_button !== '' && (string) get_option( 'drtalks_cta_url', '' ) !== '' ) {
+							/* translators: %s: the main button's text. */
+							echo esc_html( sprintf( __( '"%s", set in Appearance. Every video starts here.', 'drtalks-videos' ), $drtv_main_button ) );
+						} else {
+							esc_html_e( 'You haven\'t set one in Appearance yet, so no button shows. Every video starts here.', 'drtalks-videos' );
+						}
+						?>
+					</span>
+				</span>
+			</label>
+			<div class="drtv-choice">
+				<label>
+					<input type="radio" name="drtv_button_mode" value="own">
+					<span>
+						<span class="drtv-strong"><?php esc_html_e( 'Give this video its own button', 'drtalks-videos' ); ?></span>
+						<span class="drtv-cap"><?php esc_html_e( 'Replaces your main button on this video only.', 'drtalks-videos' ); ?></span>
+					</span>
+				</label>
+				<div class="drtv-two" id="drtv-video-button-fields">
+					<div class="drtv-fieldrow">
+						<label class="drtv-strong" for="drtv-video-button-text"><?php esc_html_e( 'Button text', 'drtalks-videos' ); ?></label>
+						<input id="drtv-video-button-text" class="drtv-field drtv-field--full" type="text" maxlength="60" placeholder="<?php esc_attr_e( 'Book a call', 'drtalks-videos' ); ?>">
+					</div>
+					<div class="drtv-fieldrow">
+						<label class="drtv-strong" for="drtv-video-button-url"><?php esc_html_e( 'Button link', 'drtalks-videos' ); ?></label>
+						<input id="drtv-video-button-url" class="drtv-field drtv-field--full" type="url" placeholder="https://">
+					</div>
+				</div>
+			</div>
+			<label class="drtv-choice">
+				<input type="radio" name="drtv_button_mode" value="none">
+				<span>
+					<span class="drtv-strong"><?php esc_html_e( 'No button on this video', 'drtalks-videos' ); ?></span>
+					<span class="drtv-cap"><?php esc_html_e( 'Hides the button here even if you have a main one.', 'drtalks-videos' ); ?></span>
+				</span>
+			</label>
+		</div>
+
+		<p class="drtv-err" id="drtv-video-button-error" role="alert" hidden></p>
+		<p class="drtv-cap"><?php esc_html_e( 'This stays put when DrTalks updates the video.', 'drtalks-videos' ); ?></p>
+		<div class="drtv-row drtv-row--end">
+			<button type="button" class="drtv-btn drtv-btn--quiet" data-drtv="close-video-button"><?php esc_html_e( 'Cancel', 'drtalks-videos' ); ?></button>
+			<button type="submit" class="drtv-btn drtv-btn--pri" id="drtv-video-button-save"><?php esc_html_e( 'Save', 'drtalks-videos' ); ?></button>
+		</div>
+	</form>
+</div>
+
+<?php
+// Shortcode builders. The switches and fields mirror what the shortcodes accept
+// (DrTalks_Shortcode::render() and ::render_grid()); admin/js/app.js writes the
+// shortcode from them, leaving out anything still at its default.
+$drtv_parts = [
+	'video'       => __( 'Player', 'drtalks-videos' ),
+	'title'       => __( 'Title', 'drtalks-videos' ),
+	'description' => __( 'Description', 'drtalks-videos' ),
+	'button'      => __( 'Your button', 'drtalks-videos' ),
+	'transcript'  => __( 'Transcript', 'drtalks-videos' ),
+	'author'      => __( 'Expert', 'drtalks-videos' ),
+	'guests'      => __( 'Guests', 'drtalks-videos' ),
+];
+// Shortcode attribute for each group of the "about" filter.
+$drtv_about_atts = [
+	'area'      => 'health_area',
+	'condition' => 'condition',
+	'symptom'   => 'symptom',
+];
+$drtv_about      = DrTalks_Post_Type::archive_about_options();
+?>
+<div class="drtv drtv-modal" id="drtv-video-shortcode" hidden>
+	<div class="drtv-dialog" role="dialog" aria-modal="true" aria-labelledby="drtv-video-shortcode-title">
+		<div>
+			<h2 class="drtv-h2" id="drtv-video-shortcode-title"><?php esc_html_e( 'Shortcode For This Video', 'drtalks-videos' ); ?></h2>
+			<p class="drtv-cap"><?php esc_html_e( 'Copy it, then paste it into any page or post.', 'drtalks-videos' ); ?></p>
+		</div>
+		<p class="drtv-strong drtv-rule" id="drtv-video-shortcode-video"></p>
+
+		<div class="drtv-copyrow">
+			<label class="screen-reader-text" for="drtv-video-shortcode-output"><?php esc_html_e( 'Shortcode', 'drtalks-videos' ); ?></label>
+			<input id="drtv-video-shortcode-output" class="drtv-field drtv-field--full drtv-code" type="text" readonly>
+			<button type="button" class="drtv-btn drtv-btn--pri" data-drtv="copy" data-copy=""><?php esc_html_e( 'Copy', 'drtalks-videos' ); ?></button>
+		</div>
+
+		<fieldset class="drtv-fieldset">
+			<legend class="drtv-strong"><?php esc_html_e( 'What To Show', 'drtalks-videos' ); ?></legend>
+			<p class="drtv-cap"><?php esc_html_e( 'Everything shows unless you turn it off. A part the video doesn\'t have is skipped on its own.', 'drtalks-videos' ); ?></p>
+			<div class="drtv-switches">
+				<?php foreach ( $drtv_parts as $drtv_att => $drtv_label ) : ?>
+					<label class="drtv-switchrow" for="drtv-vs-<?php echo esc_attr( $drtv_att ); ?>">
+						<span><?php echo esc_html( $drtv_label ); ?></span>
+						<input id="drtv-vs-<?php echo esc_attr( $drtv_att ); ?>" type="checkbox" role="switch" data-att="<?php echo esc_attr( $drtv_att ); ?>" checked>
+					</label>
+				<?php endforeach; ?>
+			</div>
+		</fieldset>
+
+		<div class="drtv-row drtv-row--end">
+			<button type="button" class="drtv-btn drtv-btn--quiet" data-drtv="close-shortcode"><?php esc_html_e( 'Done', 'drtalks-videos' ); ?></button>
+		</div>
+	</div>
+</div>
+
+<div class="drtv drtv-modal" id="drtv-grid-shortcode" hidden>
+	<div class="drtv-dialog" role="dialog" aria-modal="true" aria-labelledby="drtv-grid-shortcode-title">
+		<div>
+			<h2 class="drtv-h2" id="drtv-grid-shortcode-title"><?php esc_html_e( 'Videos Grid Shortcode', 'drtalks-videos' ); ?></h2>
+			<p class="drtv-cap"><?php esc_html_e( 'Shows a few of your videos on any page, like the latest three on your homepage. Copy it, then paste it where you want the grid.', 'drtalks-videos' ); ?></p>
+		</div>
+
+		<div class="drtv-copyrow">
+			<label class="screen-reader-text" for="drtv-grid-shortcode-output"><?php esc_html_e( 'Shortcode', 'drtalks-videos' ); ?></label>
+			<input id="drtv-grid-shortcode-output" class="drtv-field drtv-field--full drtv-code" type="text" readonly>
+			<button type="button" class="drtv-btn drtv-btn--pri" data-drtv="copy" data-copy=""><?php esc_html_e( 'Copy', 'drtalks-videos' ); ?></button>
+		</div>
+
+		<div class="drtv-two">
+			<div class="drtv-fieldrow">
+				<label class="drtv-strong" for="drtv-gs-count"><?php esc_html_e( 'How many videos', 'drtalks-videos' ); ?></label>
+				<input id="drtv-gs-count" class="drtv-field drtv-field--num" type="number" min="1" max="24" value="3">
+			</div>
+			<div class="drtv-fieldrow">
+				<label class="drtv-strong" for="drtv-gs-columns"><?php esc_html_e( 'In a row', 'drtalks-videos' ); ?></label>
+				<input id="drtv-gs-columns" class="drtv-field drtv-field--num" type="number" min="1" max="6" value="3">
+				<span class="drtv-cap"><?php esc_html_e( 'Phones show one.', 'drtalks-videos' ); ?></span>
+			</div>
+		</div>
+
+		<?php if ( $drtv_experts ) : ?>
+		<div class="drtv-fieldrow">
+			<label class="drtv-strong" for="drtv-gs-expert"><?php esc_html_e( 'Videos from', 'drtalks-videos' ); ?></label>
+			<select id="drtv-gs-expert" class="drtv-field drtv-field--full">
+				<option value=""><?php esc_html_e( 'All my videos', 'drtalks-videos' ); ?></option>
+				<?php foreach ( $drtv_experts as $drtv_e ) : ?>
+					<option value="<?php echo esc_attr( $drtv_e['slug'] ); ?>"><?php echo esc_html( $drtv_e['name'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</div>
+		<?php endif; ?>
+
+		<?php if ( $drtv_about ) : ?>
+		<div class="drtv-fieldrow">
+			<label class="drtv-strong" for="drtv-gs-about"><?php esc_html_e( 'Health area, condition or symptom', 'drtalks-videos' ); ?></label>
+			<select id="drtv-gs-about" class="drtv-field drtv-field--full">
+				<option value=""><?php esc_html_e( 'Any', 'drtalks-videos' ); ?></option>
+				<?php foreach ( $drtv_about as $drtv_group ) : ?>
+					<?php
+					if ( ! isset( $drtv_about_atts[ $drtv_group['group'] ] ) ) {
+						continue;
+					}
+					?>
+					<optgroup label="<?php echo esc_attr( $drtv_group['label'] ); ?>">
+						<?php foreach ( $drtv_group['terms'] as $drtv_term ) : ?>
+							<?php $drtv_term_slug = (string) substr( strstr( (string) $drtv_term['value'], '.' ), 1 ); ?>
+							<option value="<?php echo esc_attr( $drtv_term_slug ); ?>" data-att="<?php echo esc_attr( $drtv_about_atts[ $drtv_group['group'] ] ); ?>"><?php echo esc_html( $drtv_term['name'] ); ?></option>
+						<?php endforeach; ?>
+					</optgroup>
+				<?php endforeach; ?>
+			</select>
+		</div>
+		<?php endif; ?>
+
+		<div class="drtv-fieldrow">
+			<label class="drtv-strong" for="drtv-gs-order"><?php esc_html_e( 'Order', 'drtalks-videos' ); ?></label>
+			<select id="drtv-gs-order" class="drtv-field drtv-field--full">
+				<option value=""><?php esc_html_e( 'Same as your video page', 'drtalks-videos' ); ?></option>
+				<option value="newest"><?php esc_html_e( 'Newest first', 'drtalks-videos' ); ?></option>
+				<option value="oldest"><?php esc_html_e( 'Oldest first', 'drtalks-videos' ); ?></option>
+			</select>
+		</div>
+
+		<div class="drtv-fieldrow">
+			<label class="drtv-strong" for="drtv-gs-heading"><?php esc_html_e( 'Heading above the grid', 'drtalks-videos' ); ?></label>
+			<input id="drtv-gs-heading" class="drtv-field drtv-field--full" type="text" maxlength="80" placeholder="<?php esc_attr_e( 'Latest videos', 'drtalks-videos' ); ?>">
+			<span class="drtv-cap"><?php esc_html_e( 'Leave it empty for no heading.', 'drtalks-videos' ); ?></span>
+		</div>
+
+		<?php if ( $drtv_archive ) : ?>
+		<label class="drtv-switchrow drtv-switchrow--wide" for="drtv-gs-link">
+			<span>
+				<span class="drtv-strong"><?php esc_html_e( 'Show an "All videos" link', 'drtalks-videos' ); ?></span>
+				<span class="drtv-cap"><?php esc_html_e( 'Goes to your video page.', 'drtalks-videos' ); ?></span>
+			</span>
+			<input id="drtv-gs-link" type="checkbox" role="switch" checked>
+		</label>
+		<?php else : ?>
+		<p class="drtv-cap"><?php esc_html_e( 'Your video page is turned off, so each video in the grid opens on DrTalks.com.', 'drtalks-videos' ); ?></p>
+		<?php endif; ?>
+
+		<div class="drtv-row drtv-row--end">
+			<button type="button" class="drtv-btn drtv-btn--quiet" data-drtv="close-shortcode"><?php esc_html_e( 'Done', 'drtalks-videos' ); ?></button>
 		</div>
 	</div>
 </div>

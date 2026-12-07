@@ -15,8 +15,12 @@ $drtv_heading = (string) get_option( 'drtalks_archive_heading', 'Videos Archive'
 $drtv_per_row = max( 1, (int) get_option( 'drtalks_videos_per_row', 4 ) );
 $drtv_rows    = max( 1, (int) round( (int) get_option( 'drtalks_videos_per_page', 12 ) / $drtv_per_row ) );
 $drtv_order   = get_option( 'drtalks_video_order', 'newest' ) === 'oldest' ? 'oldest' : 'newest';
-$drtv_style   = get_option( 'drtalks_video_template_style', 'theme' ) === 'video' ? 'video' : 'theme';
+$drtv_style   = get_option( 'drtalks_video_template_style', 'video' ) === 'theme' ? 'theme' : 'video';
 $drtv_watch   = (bool) get_option( 'drtalks_show_watch_button', 1 );
+$drtv_accent  = drtalks_accent_color();
+$drtv_short   = get_option( 'drtalks_description_mode', 'full' ) === 'short';
+$drtv_cta_txt = (string) get_option( 'drtalks_cta_text', '' );
+$drtv_cta_url = (string) get_option( 'drtalks_cta_url', '' );
 $drtv_url     = home_url( '/' . $drtv_slug . '/' );
 ?>
 <div class="wrap drtv">
@@ -92,23 +96,65 @@ $drtv_url     = home_url( '/' . $drtv_slug . '/' );
 				</div>
 				<div class="drtv-layouts">
 					<label class="drtv-layout">
-						<span class="drtv-wire drtv-wire--blog" aria-hidden="true"><i></i><b></b><i></i></span>
-						<span class="drtv-row drtv-row--tight"><input type="radio" name="template_style" value="theme" <?php checked( $drtv_style, 'theme' ); ?>><span class="drtv-strong"><?php esc_html_e( 'Blog style', 'drtalks-videos' ); ?></span></span>
-						<span class="drtv-cap"><?php esc_html_e( 'One column. Title, player, description, transcript, then you.', 'drtalks-videos' ); ?></span>
-					</label>
-					<label class="drtv-layout">
 						<span class="drtv-wire drtv-wire--video" aria-hidden="true"><b></b><span><i></i><i></i><i></i></span></span>
 						<span class="drtv-row drtv-row--tight"><input type="radio" name="template_style" value="video" <?php checked( $drtv_style, 'video' ); ?>><span class="drtv-strong"><?php esc_html_e( 'Video style', 'drtalks-videos' ); ?></span></span>
 						<span class="drtv-cap"><?php esc_html_e( 'Two columns. Player on the left, transcript on the right.', 'drtalks-videos' ); ?></span>
 					</label>
+					<label class="drtv-layout">
+						<span class="drtv-wire drtv-wire--blog" aria-hidden="true"><i></i><b></b><i></i></span>
+						<span class="drtv-row drtv-row--tight"><input type="radio" name="template_style" value="theme" <?php checked( $drtv_style, 'theme' ); ?>><span class="drtv-strong"><?php esc_html_e( 'Blog style', 'drtalks-videos' ); ?></span></span>
+						<span class="drtv-cap"><?php esc_html_e( 'One column. Title, player, description, transcript, then you.', 'drtalks-videos' ); ?></span>
+					</label>
 				</div>
 				<div class="drtv-toggle">
 					<div>
-						<label class="drtv-strong" for="drtv-watch-button"><?php esc_html_e( 'Show a "Watch on DrTalks" button', 'drtalks-videos' ); ?></label>
+						<label class="drtv-strong" for="drtv-watch-button"><?php esc_html_e( 'Show a "Watch on DrTalks" link', 'drtalks-videos' ); ?></label>
 						<p class="drtv-cap"><?php esc_html_e( 'Links each video back to the original on DrTalks.com.', 'drtalks-videos' ); ?></p>
 					</div>
 					<input id="drtv-watch-button" name="show_watch_button" type="checkbox" role="switch" <?php checked( $drtv_watch ); ?>>
 				</div>
+
+				<div class="drtv-toggle">
+					<div>
+						<label class="drtv-strong" for="drtv-description-short"><?php esc_html_e( 'Shorten long descriptions', 'drtalks-videos' ); ?></label>
+						<p class="drtv-cap"><?php esc_html_e( 'Shows the first few lines with a "Show more" link that opens the rest. The full description stays on the page, so search engines still read all of it.', 'drtalks-videos' ); ?></p>
+					</div>
+					<input id="drtv-description-short" name="description_short" type="checkbox" role="switch" <?php checked( $drtv_short ); ?>>
+				</div>
+
+				<div class="drtv-stack drtv-stack--tight drtv-divide">
+					<div>
+						<h3 class="drtv-h3"><?php esc_html_e( 'Your Main Button', 'drtalks-videos' ); ?></h3>
+						<p class="drtv-cap"><?php esc_html_e( 'Shown after the description on every video. Send visitors to your booking page, newsletter or shop. Leave it empty to hide it. You can give a single video its own button on the Videos screen.', 'drtalks-videos' ); ?></p>
+					</div>
+					<div class="drtv-two">
+						<div class="drtv-fieldrow">
+							<label class="drtv-strong" for="drtv-cta-text"><?php esc_html_e( 'Button text', 'drtalks-videos' ); ?></label>
+							<input id="drtv-cta-text" name="cta_text" class="drtv-field drtv-field--full" type="text" maxlength="60" value="<?php echo esc_attr( $drtv_cta_txt ); ?>" placeholder="<?php esc_attr_e( 'Book a call', 'drtalks-videos' ); ?>">
+						</div>
+						<div class="drtv-fieldrow">
+							<label class="drtv-strong" for="drtv-cta-url"><?php esc_html_e( 'Button link', 'drtalks-videos' ); ?></label>
+							<input id="drtv-cta-url" name="cta_url" class="drtv-field drtv-field--full" type="url" value="<?php echo esc_attr( $drtv_cta_url ); ?>" placeholder="https://">
+						</div>
+					</div>
+					<p class="drtv-cap" id="drtv-cta-note" hidden><?php esc_html_e( 'The button shows once it has both text and a link.', 'drtalks-videos' ); ?></p>
+				</div>
+			</section>
+
+			<section class="drtv-card drtv-stack drtv-stack--tight">
+				<div>
+					<h2 class="drtv-h2"><?php esc_html_e( 'Accent Color', 'drtalks-videos' ); ?></h2>
+					<p class="drtv-cap"><?php esc_html_e( 'Used for buttons, links and the page number you\'re on.', 'drtalks-videos' ); ?></p>
+				</div>
+				<div class="drtv-row">
+					<label class="screen-reader-text" for="drtv-accent-picker"><?php esc_html_e( 'Pick a color', 'drtalks-videos' ); ?></label>
+					<input id="drtv-accent-picker" class="drtv-color" type="color" value="<?php echo esc_attr( $drtv_accent ); ?>">
+					<label class="screen-reader-text" for="drtv-accent-hex"><?php esc_html_e( 'Color code', 'drtalks-videos' ); ?></label>
+					<input id="drtv-accent-hex" name="accent_color" class="drtv-field drtv-field--hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" value="<?php echo esc_attr( strtoupper( $drtv_accent ) ); ?>" aria-describedby="drtv-accent-error">
+					<button type="button" class="drtv-btn" id="drtv-accent-reset" <?php disabled( strtolower( $drtv_accent ), DRTALKS_VIDEOS_DEFAULT_ACCENT ); ?>><?php esc_html_e( 'Use the default', 'drtalks-videos' ); ?></button>
+				</div>
+				<p class="drtv-err" id="drtv-accent-error" role="alert" hidden><?php esc_html_e( 'Enter a color code like #104B54.', 'drtalks-videos' ); ?></p>
+				<p class="drtv-cap"><?php esc_html_e( 'Starts as DrTalks teal. Button text switches between white and black so it stays readable.', 'drtalks-videos' ); ?></p>
 			</section>
 		</div>
 
@@ -121,16 +167,41 @@ $drtv_url     = home_url( '/' . $drtv_slug . '/' );
 				<a class="drtv-btn" id="drtv-open-archive" href="<?php echo esc_url( $drtv_url ); ?>" target="_blank" rel="noopener" <?php echo $drtv_enabled ? '' : 'hidden'; ?>><?php esc_html_e( 'Open my video page', 'drtalks-videos' ); ?></a>
 			</div>
 
-			<div class="drtv-card drtv-stack" id="drtv-preview-archive" aria-hidden="true">
+			<?php
+			// A sketch of the visitor's pages. Grey bars stand for text; the
+			// accent color, button text and switches below update it live.
+			?>
+			<div class="drtv-card drtv-pv" id="drtv-preview-archive" aria-hidden="true">
 				<p class="drtv-preview-heading" id="drtv-preview-heading"><?php echo esc_html( $drtv_heading ); ?></p>
-				<div class="drtv-preview-search"></div>
+				<div class="drtv-pv-tools"><span class="drtv-pv-box drtv-pv-box--grow"></span><span class="drtv-pv-box"></span><span class="drtv-pv-box"></span></div>
 				<div class="drtv-preview-grid" id="drtv-preview-grid"></div>
+				<div class="drtv-pv-pages"><span class="is-current">1</span><span>2</span><span>3</span></div>
 			</div>
-			<div class="drtv-card" id="drtv-preview-single" aria-hidden="true" hidden>
-				<div class="drtv-single drtv-single--theme"><i class="w55"></i><b><?php esc_html_e( 'Player', 'drtalks-videos' ); ?></b><i></i><i></i><i class="w70"></i><div class="drtv-single-box"><em><?php esc_html_e( 'Transcript', 'drtalks-videos' ); ?></em><i></i><i class="w70"></i></div><div class="drtv-single-author"><u></u><span><i class="w55"></i><i class="w70"></i></span></div></div>
-				<div class="drtv-single drtv-single--video" hidden><div><b><?php esc_html_e( 'Player', 'drtalks-videos' ); ?></b><i class="w55"></i><i></i><i class="w70"></i><div class="drtv-single-author"><u></u><span><i class="w55"></i><i class="w70"></i></span></div></div><div class="drtv-single-box"><em><?php esc_html_e( 'Transcript', 'drtalks-videos' ); ?></em><i></i><i></i><i class="w70"></i><i></i><i></i><i class="w55"></i></div></div>
+
+			<div class="drtv-card drtv-pv" id="drtv-preview-single" aria-hidden="true" hidden>
+				<div class="drtv-pv-single" id="drtv-pv-single">
+					<span class="drtv-pv-back"><?php esc_html_e( 'All videos', 'drtalks-videos' ); ?></span>
+					<div class="drtv-pv-cols">
+						<div class="drtv-pv-main">
+							<i class="drtv-pv-title drtv-pv-blog-only"></i>
+							<b class="drtv-pv-player"><?php esc_html_e( 'Player', 'drtalks-videos' ); ?></b>
+							<i class="drtv-pv-title drtv-pv-video-only"></i>
+							<div class="drtv-pv-meta"><i class="w40"></i><span class="drtv-pv-watch" id="drtv-pv-watch"><?php esc_html_e( 'Watch on DrTalks', 'drtalks-videos' ); ?></span></div>
+							<div class="drtv-pv-desc" id="drtv-pv-desc"><i></i><i></i><i class="w85"></i><i></i><i class="w55"></i></div>
+							<span class="drtv-pv-more" id="drtv-pv-more"><?php esc_html_e( 'Show more', 'drtalks-videos' ); ?></span>
+							<span class="drtv-pv-cta" id="drtv-pv-cta"></span>
+							<div class="drtv-pv-transcript drtv-pv-blog-only"><span class="drtv-pv-tab"><?php esc_html_e( 'Transcript', 'drtalks-videos' ); ?></span><i></i><i class="w70"></i></div>
+							<div class="drtv-pv-author"><u></u><span><i class="w55"></i><i class="w70"></i></span></div>
+						</div>
+						<div class="drtv-pv-transcript drtv-pv-transcript--side drtv-pv-video-only"><span class="drtv-pv-tab"><?php esc_html_e( 'Transcript', 'drtalks-videos' ); ?></span><i></i><i></i><i class="w70"></i><i></i><i class="w85"></i><i></i><i class="w55"></i></div>
+					</div>
+					<div class="drtv-pv-morevideos">
+						<span class="drtv-pv-label"><?php esc_html_e( 'More videos', 'drtalks-videos' ); ?></span>
+						<div><b></b><b></b><b></b></div>
+					</div>
+				</div>
 			</div>
-			<p class="drtv-cap"><?php esc_html_e( 'Updates as you type. Your theme sets the fonts and colors.', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap"><?php esc_html_e( 'Updates as you type. Your theme sets the fonts.', 'drtalks-videos' ); ?></p>
 		</aside>
 	</div>
 </div>

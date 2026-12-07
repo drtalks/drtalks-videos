@@ -195,7 +195,27 @@ class DrTalks_API_Client {
 			}
 		}
 
-		return [
+		// Health areas, conditions and symptoms: each a list of { slug, name }.
+		// Only present from an API that sends them, so an older API response
+		// never wipes what a video already has.
+		$terms     = [];
+		$has_terms = false;
+		foreach ( DrTalks_Post_Type::TERM_GROUPS as $group => $info ) {
+			if ( ! array_key_exists( $info['api'], $v ) ) {
+				continue;
+			}
+			$has_terms       = true;
+			$terms[ $group ] = [];
+			foreach ( is_array( $v[ $info['api'] ] ) ? $v[ $info['api'] ] : [] as $term ) {
+				$slug = is_array( $term ) ? sanitize_title( (string) ( $term['slug'] ?? '' ) ) : '';
+				$name = is_array( $term ) ? sanitize_text_field( (string) ( $term['name'] ?? '' ) ) : '';
+				if ( $slug !== '' && $name !== '' ) {
+					$terms[ $group ][] = [ 'slug' => $slug, 'name' => $name ];
+				}
+			}
+		}
+
+		return ( $has_terms ? [ '_drtalks_terms' => $terms ] : [] ) + [
 			'_drtalks_video_slug'       => sanitize_title( $v['slug'] ?? '' ),
 			'_drtalks_embed_url'        => esc_url_raw( $v['embed_url'] ?? '' ),
 			'_drtalks_thumbnail'        => esc_url_raw( $v['thumbnail_url'] ?? '' ),

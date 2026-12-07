@@ -233,6 +233,16 @@
 			openAddVideo();
 		} else if ( action === 'close-add-video' ) {
 			closeAddVideo();
+		} else if ( action === 'open-video-button' ) {
+			openVideoButton( button, slug );
+		} else if ( action === 'close-video-button' ) {
+			closeVideoButton();
+		} else if ( action === 'open-video-shortcode' ) {
+			openVideoShortcode( button, slug );
+		} else if ( action === 'open-grid-shortcode' ) {
+			openGridShortcode( button );
+		} else if ( action === 'close-shortcode' ) {
+			closeShortcode();
 		}
 	} );
 
@@ -449,6 +459,253 @@
 		} );
 	}
 
+	// --- Videos: a video's own button -------------------------------------------
+
+	var buttonModal = $( '#drtv-video-button' );
+	var buttonOpener = null;
+	var buttonSlug = '';
+
+	function buttonMode() {
+		var checked = $( 'input[name="drtv_button_mode"]:checked', buttonModal );
+		return checked ? checked.value : 'main';
+	}
+
+	/** The text and link fields only apply to "its own button". */
+	function syncButtonFields() {
+		var own = buttonMode() === 'own';
+		$( '#drtv-video-button-fields' ).hidden = ! own;
+		$( '#drtv-video-button-error' ).hidden = true;
+	}
+
+	function openVideoButton( opener, slug ) {
+		if ( ! buttonModal ) {
+			return;
+		}
+		buttonOpener = opener;
+		buttonSlug = slug;
+		var mode = opener.getAttribute( 'data-mode' ) || 'main';
+		$( '#drtv-video-button-video' ).textContent = opener.getAttribute( 'data-title' ) || '';
+		$( '#drtv-video-button-text' ).value = opener.getAttribute( 'data-text' ) || '';
+		$( '#drtv-video-button-url' ).value = opener.getAttribute( 'data-url' ) || '';
+		Array.prototype.forEach.call( buttonModal.querySelectorAll( 'input[name="drtv_button_mode"]' ), function ( radio ) {
+			radio.checked = radio.value === mode;
+		} );
+		syncButtonFields();
+		buttonModal.hidden = false;
+		$( 'input[name="drtv_button_mode"]:checked', buttonModal ).focus();
+	}
+
+	function closeVideoButton() {
+		if ( ! buttonModal || buttonModal.hidden ) {
+			return;
+		}
+		buttonModal.hidden = true;
+		if ( buttonOpener && document.body.contains( buttonOpener ) ) {
+			buttonOpener.focus();
+		}
+	}
+
+	if ( buttonModal ) {
+		Array.prototype.forEach.call( buttonModal.querySelectorAll( 'input[name="drtv_button_mode"]' ), function ( radio ) {
+			radio.addEventListener( 'change', function () {
+				syncButtonFields();
+				if ( radio.value === 'own' ) {
+					$( '#drtv-video-button-text' ).focus();
+				}
+			} );
+		} );
+
+		$( 'form', buttonModal ).addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			var mode = buttonMode();
+			var text = $( '#drtv-video-button-text' ).value.trim();
+			var url = $( '#drtv-video-button-url' ).value.trim();
+			var error = $( '#drtv-video-button-error' );
+			if ( mode === 'own' && ( ! text || ! /^https?:\/\/\S+$/i.test( url ) ) ) {
+				error.textContent = t.buttonNeedsBoth;
+				error.hidden = false;
+				return;
+			}
+			error.hidden = true;
+			var restore = busy( $( '#drtv-video-button-save' ), t.saving );
+			post( 'drtalks_save_video_button', { slug: buttonSlug, mode: mode, text: text, url: url } ).then( function ( res ) {
+				restore();
+				if ( ! res.success || ! res.data ) {
+					error.textContent = errorText( res );
+					error.hidden = false;
+					return;
+				}
+				// Update the card in place, so the grid keeps its page and search.
+				if ( buttonOpener ) {
+					buttonOpener.setAttribute( 'data-mode', res.data.mode );
+					buttonOpener.setAttribute( 'data-text', res.data.text );
+					buttonOpener.setAttribute( 'data-url', res.data.url );
+					buttonOpener.textContent = res.data.label;
+					buttonOpener.classList.toggle( 'is-set', res.data.mode !== 'main' );
+				}
+				closeVideoButton();
+			} );
+		} );
+
+		document.addEventListener( 'keydown', function ( e ) {
+			if ( e.key === 'Escape' && ! buttonModal.hidden ) {
+				closeVideoButton();
+			}
+		} );
+	}
+
+	// --- Videos: shortcode builders -----------------------------------------------
+
+	var videoShortcode = $( '#drtv-video-shortcode' );
+	var gridShortcode = $( '#drtv-grid-shortcode' );
+	var shortcodeOpen = null;
+	var shortcodeOpener = null;
+	var shortcodeSlug = '';
+
+	/** Put a finished shortcode in a builder's box and on its Copy button. */
+	function showShortcode( modal, code ) {
+		$( '.drtv-code', modal ).value = code;
+		$( '[data-drtv="copy"]', modal ).setAttribute( 'data-copy', code );
+	}
+
+	/** One video: only the parts that are turned off are written out. */
+	function buildVideoShortcode() {
+		var code = '[drtalks_video slug="' + shortcodeSlug + '"';
+		Array.prototype.forEach.call( videoShortcode.querySelectorAll( 'input[data-att]' ), function ( input ) {
+			if ( ! input.checked ) {
+				code += ' ' + input.getAttribute( 'data-att' ) + '="0"';
+			}
+		} );
+		showShortcode( videoShortcode, code + ']' );
+	}
+
+	/** A whole number from a field, kept inside the field's min and max. */
+	function fieldNumber( input, fallback ) {
+		var n = parseInt( input.value, 10 );
+		if ( isNaN( n ) ) {
+			return fallback;
+		}
+		return Math.min( parseInt( input.max, 10 ), Math.max( parseInt( input.min, 10 ), n ) );
+	}
+
+	/** The grid: anything still at its default is left out. */
+	function buildGridShortcode() {
+		var code = '[drtalks_videos';
+		var count = fieldNumber( $( '#drtv-gs-count' ), 3 );
+		var columns = fieldNumber( $( '#drtv-gs-columns' ), 3 );
+		var expert = $( '#drtv-gs-expert' );
+		var about = $( '#drtv-gs-about' );
+		var order = $( '#drtv-gs-order' ).value;
+		var link = $( '#drtv-gs-link' );
+		// Quotes and square brackets would end the shortcode early.
+		var heading = $( '#drtv-gs-heading' ).value.replace( /[\[\]]/g, '' ).replace( /"/g, "'" ).trim();
+
+		if ( count !== 3 ) {
+			code += ' count="' + count + '"';
+		}
+		if ( columns !== 3 ) {
+			code += ' columns="' + columns + '"';
+		}
+		if ( expert && expert.value ) {
+			code += ' expert="' + expert.value + '"';
+		}
+		if ( about && about.value ) {
+			var picked = about.options[ about.selectedIndex ];
+			code += ' ' + picked.getAttribute( 'data-att' ) + '="' + about.value + '"';
+		}
+		if ( order ) {
+			code += ' order="' + order + '"';
+		}
+		if ( link && ! link.checked ) {
+			code += ' link="0"';
+		}
+		if ( heading ) {
+			code += ' heading="' + heading + '"';
+		}
+		showShortcode( gridShortcode, code + ']' );
+	}
+
+	function openShortcode( modal, opener ) {
+		shortcodeOpen = modal;
+		shortcodeOpener = opener;
+		modal.hidden = false;
+		var output = $( '.drtv-code', modal );
+		output.focus();
+		output.select();
+	}
+
+	function openVideoShortcode( opener, slug ) {
+		if ( ! videoShortcode ) {
+			return;
+		}
+		shortcodeSlug = slug;
+		$( '#drtv-video-shortcode-video' ).textContent = opener.getAttribute( 'data-title' ) || '';
+		// Each video starts from the full shortcode.
+		Array.prototype.forEach.call( videoShortcode.querySelectorAll( 'input[data-att]' ), function ( input ) {
+			input.checked = true;
+		} );
+		buildVideoShortcode();
+		openShortcode( videoShortcode, opener );
+	}
+
+	function openGridShortcode( opener ) {
+		if ( ! gridShortcode ) {
+			return;
+		}
+		// The grid keeps your last choices while the page is open.
+		buildGridShortcode();
+		openShortcode( gridShortcode, opener );
+	}
+
+	function closeShortcode() {
+		if ( ! shortcodeOpen ) {
+			return;
+		}
+		shortcodeOpen.hidden = true;
+		shortcodeOpen = null;
+		if ( shortcodeOpener && document.body.contains( shortcodeOpener ) ) {
+			shortcodeOpener.focus();
+		}
+	}
+
+	if ( videoShortcode ) {
+		videoShortcode.addEventListener( 'change', buildVideoShortcode );
+	}
+	if ( gridShortcode ) {
+		gridShortcode.addEventListener( 'input', buildGridShortcode );
+		gridShortcode.addEventListener( 'change', buildGridShortcode );
+		// Leaving a number field puts back a number the shortcode accepts.
+		[ '#drtv-gs-count', '#drtv-gs-columns' ].forEach( function ( sel ) {
+			var input = $( sel );
+			input.addEventListener( 'blur', function () {
+				input.value = fieldNumber( input, 3 );
+				buildGridShortcode();
+			} );
+		} );
+	}
+	if ( videoShortcode || gridShortcode ) {
+		[ videoShortcode, gridShortcode ].forEach( function ( modal ) {
+			if ( ! modal ) {
+				return;
+			}
+			// Clicking the box selects the whole shortcode.
+			$( '.drtv-code', modal ).addEventListener( 'focus', function () {
+				this.select();
+			} );
+			// A click on the dimmed area outside the dialog closes it.
+			modal.addEventListener( 'mousedown', function ( e ) {
+				if ( e.target === modal ) {
+					closeShortcode();
+				}
+			} );
+		} );
+		document.addEventListener( 'keydown', function ( e ) {
+			if ( e.key === 'Escape' && shortcodeOpen ) {
+				closeShortcode();
+			}
+		} );
+	}
+
 	// --- Connect / Manage experts ---------------------------------------------
 
 	var expertSearch = $( '#drtv-expert-search' );
@@ -631,6 +888,13 @@
 		var rows = $( '#drtv-rows' );
 		var order = $( '#drtv-video-order' );
 		var watch = $( '#drtv-watch-button' );
+		var descShort = $( '#drtv-description-short' );
+		var ctaText = $( '#drtv-cta-text' );
+		var ctaUrl = $( '#drtv-cta-url' );
+		var accentPicker = $( '#drtv-accent-picker' );
+		var accentHex = $( '#drtv-accent-hex' );
+		var accentReset = $( '#drtv-accent-reset' );
+		var accentError = $( '#drtv-accent-error' );
 		var state = $( '#drtv-save-state' );
 		var slugError = $( '#drtv-slug-error' );
 		var oldSlug = appearance.getAttribute( 'data-old-slug' );
@@ -642,7 +906,17 @@
 		};
 		var style = function () {
 			var checked = $( 'input[name="template_style"]:checked' );
-			return checked ? checked.value : 'theme';
+			return checked ? checked.value : 'video';
+		};
+
+		/** Black or white, whichever reads better on the color (same rule as the site). */
+		var onColor = function ( hex ) {
+			var lum = 0;
+			[ 0.2126, 0.7152, 0.0722 ].forEach( function ( weight, i ) {
+				var c = parseInt( hex.substr( 1 + i * 2, 2 ), 16 ) / 255;
+				lum += weight * ( c <= 0.03928 ? c / 12.92 : Math.pow( ( c + 0.055 ) / 1.055, 2.4 ) );
+			} );
+			return 1.05 / ( lum + 0.05 ) >= ( lum + 0.05 ) / 0.055 ? '#ffffff' : '#111111';
 		};
 
 		var preview = function () {
@@ -660,8 +934,24 @@
 			}
 			$( '#drtv-preview-heading' ).textContent = heading.value || t.defaultHeading;
 			$( '#drtv-per-page-note' ).textContent = fmt( t.perPage, cols * num( rows, 1, 20 ) );
-			$( '.drtv-single--theme' ).hidden = style() !== 'theme';
-			$( '.drtv-single--video' ).hidden = style() !== 'video';
+			// Accent color on both previews. A half-typed code keeps the last good color.
+			var color = accent() || accentPicker.value || app.defaultAccent;
+			[ '#drtv-preview-archive', '#drtv-preview-single' ].forEach( function ( sel ) {
+				$( sel ).style.setProperty( '--drtv-pv-accent', color );
+				$( sel ).style.setProperty( '--drtv-pv-on-accent', onColor( color ) );
+			} );
+
+			// Single video: layout, Watch on DrTalks, shortened description, main button.
+			var single = $( '#drtv-pv-single' );
+			single.classList.toggle( 'is-video', style() === 'video' );
+			single.classList.toggle( 'is-blog', style() !== 'video' );
+			$( '#drtv-pv-watch' ).hidden = ! watch.checked;
+			$( '#drtv-pv-desc' ).classList.toggle( 'is-short', descShort.checked );
+			$( '#drtv-pv-more' ).hidden = ! descShort.checked;
+			var cta = $( '#drtv-pv-cta' );
+			cta.textContent = ctaText.value.trim();
+			cta.hidden = ctaText.value.trim() === '' || ctaUrl.value.trim() === '';
+
 			$( '#drtv-archive-fields' ).disabled = ! enabled.checked;
 			$( '#drtv-archive-off-note' ).hidden = enabled.checked;
 			$( '#drtv-open-archive' ).hidden = ! enabled.checked;
@@ -680,6 +970,10 @@
 				rows: num( rows, 1, 20 ),
 				video_order: order.value,
 				template_style: style(),
+				accent_color: accent() || app.defaultAccent,
+				description_mode: descShort.checked ? 'short' : 'full',
+				cta_text: ctaText.value.trim(),
+				cta_url: ctaUrl.value.trim(),
 			};
 			if ( enabled.checked ) {
 				data.archive_enabled = 1;
@@ -728,8 +1022,73 @@
 		var typed = debounce( function () {
 			saveAppearance( false );
 		}, 700 );
+
+		// Accent color: the picker and the code field show the same color. A
+		// half-typed code is never saved; the last good color stays.
+		var hexPattern = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+		function accent() {
+			var value = accentHex.value.trim();
+			if ( ! hexPattern.test( value ) ) {
+				return '';
+			}
+			value = value.replace( '#', '' ).toLowerCase();
+			if ( value.length === 3 ) {
+				value = value[ 0 ] + value[ 0 ] + value[ 1 ] + value[ 1 ] + value[ 2 ] + value[ 2 ];
+			}
+			return '#' + value;
+		}
+		function accentChanged( save ) {
+			var value = accent();
+			accentError.hidden = value !== '' || accentHex.value.trim() === '';
+			if ( value ) {
+				accentHex.removeAttribute( 'aria-invalid' );
+				accentPicker.value = value;
+				accentReset.disabled = value === app.defaultAccent;
+				if ( save ) {
+					typed();
+				}
+			} else {
+				accentHex.setAttribute( 'aria-invalid', 'true' );
+			}
+		}
+		accentPicker.addEventListener( 'input', function () {
+			accentHex.value = accentPicker.value.toUpperCase();
+			accentChanged( true );
+			preview();
+		} );
+		accentHex.addEventListener( 'input', function () {
+			accentChanged( true );
+			preview();
+		} );
+		accentHex.addEventListener( 'blur', function () {
+			// Leaving the field with a bad code puts the saved color back.
+			if ( ! accent() ) {
+				accentHex.value = accentPicker.value.toUpperCase();
+				accentChanged( false );
+			}
+		} );
+		accentReset.addEventListener( 'click', function () {
+			accentHex.value = app.defaultAccent.toUpperCase();
+			accentChanged( false );
+			preview();
+			saveAppearance( false );
+		} );
+
+		// Main button: it only shows on the site once it has both text and a link.
+		var ctaNote = $( '#drtv-cta-note' );
+		var ctaChanged = function () {
+			ctaNote.hidden = ( ctaText.value.trim() === '' ) === ( ctaUrl.value.trim() === '' );
+			showPreview( 'single' );
+			preview();
+			typed();
+		};
+		ctaText.addEventListener( 'input', ctaChanged );
+		ctaUrl.addEventListener( 'input', ctaChanged );
+		ctaNote.hidden = ( ctaText.value.trim() === '' ) === ( ctaUrl.value.trim() === '' );
+
 		[ heading, perRow, rows ].forEach( function ( input ) {
 			input.addEventListener( 'input', function () {
+				showPreview( 'archive' );
 				preview();
 				typed();
 			} );
@@ -738,28 +1097,42 @@
 		slug.addEventListener( 'change', function () {
 			saveAppearance( false );
 		} );
-		[ enabled, order, watch ].forEach( function ( input ) {
+		// Changing a single-video setting shows the Single video preview, so
+		// the change is visible; video page settings show the Video page.
+		function showPreview( which ) {
+			Array.prototype.forEach.call( document.querySelectorAll( '[data-drtv-preview]' ), function ( tab ) {
+				var on = tab.getAttribute( 'data-drtv-preview' ) === which;
+				tab.setAttribute( 'aria-selected', on ? 'true' : 'false' );
+				tab.className = 'drtv-btn ' + ( on ? 'is-selected' : 'drtv-btn--quiet' );
+			} );
+			$( '#drtv-preview-archive' ).hidden = which !== 'archive';
+			$( '#drtv-preview-single' ).hidden = which !== 'single';
+		}
+
+		[ enabled, order ].forEach( function ( input ) {
 			input.addEventListener( 'change', function () {
+				showPreview( 'archive' );
+				preview();
+				saveAppearance( false );
+			} );
+		} );
+		[ watch, descShort ].forEach( function ( input ) {
+			input.addEventListener( 'change', function () {
+				showPreview( 'single' );
 				preview();
 				saveAppearance( false );
 			} );
 		} );
 		Array.prototype.forEach.call( document.querySelectorAll( 'input[name="template_style"]' ), function ( radio ) {
 			radio.addEventListener( 'change', function () {
+				showPreview( 'single' );
 				preview();
 				saveAppearance( false );
 			} );
 		} );
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-drtv-preview]' ), function ( tab ) {
 			tab.addEventListener( 'click', function () {
-				var which = tab.getAttribute( 'data-drtv-preview' );
-				Array.prototype.forEach.call( document.querySelectorAll( '[data-drtv-preview]' ), function ( other ) {
-					var on = other === tab;
-					other.setAttribute( 'aria-selected', on ? 'true' : 'false' );
-					other.className = 'drtv-btn ' + ( on ? 'is-selected' : 'drtv-btn--quiet' );
-				} );
-				$( '#drtv-preview-archive' ).hidden = which !== 'archive';
-				$( '#drtv-preview-single' ).hidden = which !== 'single';
+				showPreview( tab.getAttribute( 'data-drtv-preview' ) );
 			} );
 		} );
 		preview();

@@ -55,7 +55,7 @@ class DrTalks_Divi_Compat {
 		return is_singular( 'drtalks_video' ) || is_post_type_archive( 'drtalks_video' );
 	}
 
-	private static function is_divi_active(): bool {
+	public static function is_divi_active(): bool {
 		// Divi / Extra themes define ET_BUILDER_THEME; the standalone Divi Builder
 		// plugin defines ET_BUILDER_PLUGIN_VERSION.
 		return defined( 'ET_BUILDER_THEME' ) || defined( 'ET_BUILDER_PLUGIN_VERSION' );

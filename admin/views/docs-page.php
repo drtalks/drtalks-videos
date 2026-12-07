@@ -23,18 +23,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<li><a href="#requirements">Requirements</a></li>
 				<li><a href="#admin-ui">Admin UI</a>
 					<ul>
-						<li><a href="#video-archive">Video Archive</a></li>
-						<li><a href="#individual-videos">Individual Videos</a></li>
-						<li><a href="#expert-sync">Expert Auto-Sync</a></li>
+						<li><a href="#connect">Connect a profile</a></li>
+						<li><a href="#videos-screen">Videos</a></li>
+						<li><a href="#daily-check">The daily check</a></li>
+						<li><a href="#appearance">Appearance</a></li>
 					</ul>
 				</li>
 				<li><a href="#shortcodes">Shortcodes</a>
 					<ul>
 						<li><a href="#shortcode-full">Full embed</a></li>
+						<li><a href="#shortcode-grid">Videos grid</a></li>
 						<li><a href="#shortcode-atomic">Atomic shortcodes</a></li>
 					</ul>
 				</li>
 				<li><a href="#block">Gutenberg Block</a></li>
+				<li><a href="#visitors">What visitors see</a></li>
 				<li><a href="#theme">Theme Integration</a>
 					<ul>
 						<li><a href="#custom-queries">Custom queries</a></li>
@@ -49,38 +52,52 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<h2 id="requirements">Requirements</h2>
 			<ul>
-				<li>WordPress 6.4+</li>
+				<li>WordPress 6.5+</li>
 				<li>PHP 8.0+</li>
 				<li>A WordPress permalink structure other than <strong>Plain</strong> (<a href="<?php echo esc_url( admin_url( 'options-permalink.php' ) ); ?>">Settings → Permalinks</a>). Individual video pages return 404s on Plain.</li>
 			</ul>
-			<p>Background jobs (sync, transcript fetch) run via Action Scheduler, bundled with the plugin. Monitor them at <a href="<?php echo esc_url( admin_url( 'tools.php?page=action-scheduler&action-group=drtalks' ) ); ?>">Tools → Scheduled Actions</a>.</p>
+			<p>Background jobs (the daily check, transcript fetch) run via Action Scheduler, bundled with the plugin. Monitor them at <a href="<?php echo esc_url( admin_url( 'tools.php?page=action-scheduler&action-group=drtalks' ) ); ?>">Tools → Scheduled Actions</a>.</p>
 
 			<h2 id="admin-ui">Admin UI</h2>
-			<p>The <a href="<?php echo esc_url( admin_url( 'admin.php?page=drtalks-videos' ) ); ?>">Settings page</a> has three boxes.</p>
+			<p><strong>DrTalks Videos</strong> in the sidebar has three screens: <a href="<?php echo esc_url( admin_url( 'admin.php?page=drtalks-videos' ) ); ?>">Videos</a>, <a href="<?php echo esc_url( admin_url( 'admin.php?page=drtalks-videos-appearance' ) ); ?>">Appearance</a> and <a href="<?php echo esc_url( admin_url( 'admin.php?page=drtalks-videos-help' ) ); ?>">Help</a>.</p>
 
-			<h3 id="video-archive">1. Video Archive</h3>
-			<p>A toggle that enables or disables a public archive page on your site. When <strong>off</strong>, the other two boxes are hidden — you can still embed individual videos via shortcode or block, you just won't have a <code>/{slug}/</code> browse page.</p>
-			<p>When <strong>on</strong>:</p>
+			<h3 id="connect">Connect a profile</h3>
+			<p>On a new install the Videos screen opens on <strong>Connect Your DrTalks Profile</strong>. Search for an expert by name and pick up to 3. Their videos come over in the background. Most sites connect one profile and stop there.</p>
 			<ul>
-				<li><strong>Archive URL slug</strong> controls the archive permalink (e.g. <code>/videos/</code>) and individual video URLs (<code>/videos/{video-slug}/</code>). Auto-saves as you type.</li>
-				<li>A copy-ready shortcode is always shown at the bottom so you can paste it anywhere.</li>
+				<li><strong>Include guest appearances</strong> (on by default) also brings in videos where a connected expert is a guest on someone else's video.</li>
+				<li><strong>Skip and choose videos one by one</strong> leaves no expert connected, for sites that only want a few specific videos.</li>
+			</ul>
+			<p>The limit of 3 experts (<code>DRTALKS_VIDEOS_MAX_EXPERTS</code>) keeps the load on DrTalks.com down. Sites that connected more under an older version keep them.</p>
+
+			<h3 id="videos-screen">Videos</h3>
+			<ul>
+				<li><strong>Connected experts</strong>, with <strong>Manage experts</strong> to add or remove them. Removing an expert takes their videos off the site.</li>
+				<li><strong>Check now</strong> runs the same check the plugin runs once a day.</li>
+				<li><strong>Grid shortcode</strong>, next to your video page, builds a <code>[drtalks_videos]</code> shortcode from a form: how many videos, how many in a row, which expert, health area, order, heading and the "All videos" link.</li>
+				<li><strong>Your videos</strong>: search, filter by expert and page through everything on the site. Each video has <strong>Shortcode</strong> (opens a builder: switch parts of the video on or off, then copy), <strong>Hide</strong>, <strong>On DrTalks</strong> (opens the original) and a link to give it its own button.</li>
+				<li><strong>Hidden</strong> tab: the videos you've hidden, each with <strong>Bring back</strong>.</li>
+				<li><strong>Add a single video</strong>: pick any video on DrTalks. <strong>Remove</strong> applies to videos added this way.</li>
 			</ul>
 
-			<h3 id="individual-videos">2. Individual Videos</h3>
-			<p>Search the DrTalks catalogue and add specific videos one at a time. Each added video becomes a post on your site that you can embed via shortcode or block. Removing a video deletes it from your site.</p>
-			<p>Videos that belong to an <strong>active expert</strong> are managed in Box 3 instead and don't appear here.</p>
-
-			<h3 id="expert-sync">3. Expert Auto-Sync</h3>
-			<p>Add up to 5 DrTalks experts. Their videos sync automatically on the schedule you choose (hourly, twice daily, daily, weekly, or manual).</p>
-			<p>Each expert card shows:</p>
+			<h3 id="daily-check">The daily check</h3>
+			<p>Once a day, and whenever you click <strong>Check now</strong>, the plugin compares the site with DrTalks.com:</p>
 			<ul>
-				<li>Their photo, name, and progress (e.g. <em>10 of 47 videos synced</em>)</li>
-				<li><strong>Fetch Missing Videos</strong> — adds any of this expert's DrTalks videos that aren't on your site yet (the quick fix when the count is short, e.g. <em>181 of 182</em>)</li>
-				<li><strong>Update to Latest</strong> — re-downloads the newest details (titles, descriptions, hosts, guests, transcripts) for videos already added</li>
-				<li><strong>Remove</strong> — deletes the expert and all their auto-synced videos</li>
+				<li>New videos are added.</li>
+				<li>A video is downloaded again only when it changed on DrTalks.com (title, description, image, transcript, host or guests).</li>
+				<li>A video that was unpublished or deleted on DrTalks.com comes off the site. Its post is set to draft, not deleted, and it returns on its own if it is published again. The Videos screen lists what came off.</li>
+				<li>Videos only come off after a complete read of the expert's list with no errors, so a failed request never empties a site.</li>
+				<li>An expert profile has to be missing on two checks in a row before its videos come off.</li>
 			</ul>
-			<p><strong>Hidden Videos</strong> column: click "Hide" on any auto-synced video to keep it off your site. Hidden videos won't be re-added by future syncs. Click "Unhide" to restore.</p>
-			<p><strong>Sync schedule</strong>: changes apply immediately.</p>
+			<p>DrTalks.com always wins. Titles, images and descriptions are edited on DrTalks, and local edits are overwritten.</p>
+			<p><strong>Hiding</strong> a video sets its post to draft and keeps it off through future checks. Old links to it go to the video page. <strong>Bring back</strong> restores it at the same address.</p>
+
+			<h3 id="appearance">Appearance</h3>
+			<ul>
+				<li><strong>Your video page</strong>: on or off, its address (<code>/podcast/</code> by default, also the base of each video's URL), heading, videos per row, rows per page, and newest or oldest first. Changing the address while videos are live asks you to confirm, because their URLs change.</li>
+				<li><strong>Single video</strong>: Video style (the default for new sites) or Blog style, the "Watch on DrTalks" link, <strong>Shorten long descriptions</strong> and <strong>Your Main Button</strong>.</li>
+				<li><strong>Accent Color</strong> for buttons, links and the current page number.</li>
+			</ul>
+			<p>Changes save as you make them. With the video page off, videos can still be placed with the block or a shortcode.</p>
 
 			<h2 id="shortcodes">Shortcodes</h2>
 
@@ -96,17 +113,44 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</thead>
 				<tbody>
 					<tr><td><code>slug</code></td><td><em>(required)</em></td><td>—</td></tr>
-					<tr><td><code>video</code></td><td><code>1</code></td><td>Hides the player and "Watch on DrTalks" button</td></tr>
+					<tr><td><code>video</code></td><td><code>1</code></td><td>Hides the player and "Watch on DrTalks" link</td></tr>
 					<tr><td><code>title</code></td><td><code>1</code></td><td>Hides the title</td></tr>
 					<tr><td><code>description</code></td><td><code>1</code></td><td>Hides the description</td></tr>
 					<tr><td><code>transcript</code></td><td><code>1</code></td><td>Hides the transcript dropdown</td></tr>
 					<tr><td><code>author</code></td><td><code>1</code></td><td>Hides the expert (host) bio</td></tr>
 					<tr><td><code>guests</code></td><td><code>1</code></td><td>Hides the guest bios</td></tr>
+					<tr><td><code>button</code></td><td><code>1</code></td><td>Hides the button shown after the description (your main button from Appearance, or the video's own)</td></tr>
 				</tbody>
 			</table>
 			<p>Accepted falsy values: <code>0</code>, <code>false</code>, <code>no</code>. Anything else is truthy.</p>
 			<p>Example — show only the title, description, and author:</p>
 			<pre><code>[drtalks_video slug="dr-jane-smith-on-gut-health" video="0" transcript="0"]</code></pre>
+
+			<h3 id="shortcode-grid">Videos grid</h3>
+			<p><code>[drtalks_videos]</code> shows a few of your videos in a grid on any page, for example the newest three on a homepage. It uses the same cards as your video page.</p>
+			<table class="widefat striped drtalks-docs-table">
+				<thead>
+					<tr>
+						<th>Attribute</th>
+						<th>Default</th>
+						<th>What it does</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr><td><code>count</code></td><td><code>3</code></td><td>How many videos (1 to 24)</td></tr>
+					<tr><td><code>columns</code></td><td><code>3</code></td><td>Videos in a row on desktop (1 to 6). Phones show one.</td></tr>
+					<tr><td><code>expert</code></td><td><em>(all)</em></td><td>Only one connected expert's videos, by their DrTalks slug</td></tr>
+					<tr><td><code>health_area</code></td><td><em>(all)</em></td><td>Only videos in this health area, by its DrTalks slug</td></tr>
+					<tr><td><code>condition</code></td><td><em>(all)</em></td><td>Only videos about this condition, by its DrTalks slug</td></tr>
+					<tr><td><code>symptom</code></td><td><em>(all)</em></td><td>Only videos about this symptom, by its DrTalks slug</td></tr>
+					<tr><td><code>order</code></td><td><em>(as in Appearance)</em></td><td><code>newest</code> or <code>oldest</code></td></tr>
+					<tr><td><code>link</code></td><td><code>1</code></td><td>Set to <code>0</code> to hide the "All videos" link to your video page</td></tr>
+					<tr><td><code>heading</code></td><td><em>(none)</em></td><td>A heading above the grid</td></tr>
+				</tbody>
+			</table>
+			<pre><code>[drtalks_videos count="3" columns="3" heading="Latest videos"]</code></pre>
+			<p>Set only one of <code>health_area</code>, <code>condition</code> or <code>symptom</code>. A slug the site's videos don't have, or an expert who isn't connected, shows nothing rather than every video.</p>
+			<p>When your video page is turned off there are no video pages to open, so each card opens the video on DrTalks.com and the "All videos" link is hidden.</p>
 
 			<h3 id="shortcode-atomic">Atomic shortcodes</h3>
 			<p>For building custom layouts (in posts, pages, or theme templates), use these single-purpose shortcodes:</p>
@@ -138,6 +182,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<h2 id="block">Gutenberg Block</h2>
 			<p>Search for <strong>DrTalks Video</strong> in the block inserter. Pick a video by slug; the block renders the same content as <code>[drtalks_video]</code> with toggleable sections.</p>
+			<p>Search for <strong>DrTalks Videos Grid</strong> to place a grid of videos. Its settings (how many, in a row, which expert, order, the "All videos" link, a heading) match the <code>[drtalks_videos]</code> shortcode.</p>
+
+			<h2 id="visitors">What visitors see</h2>
+			<h3>The video page</h3>
+			<p>Search and filters update the grid in place (<code>assets/archive.js</code>) and still work without JavaScript as a plain form.</p>
+			<ul>
+				<li><strong>Search</strong> looks at a video's title, description, transcript, expert and guests.</li>
+				<li><strong>Health area, condition or symptom</strong>: one dropdown you can type in, grouped by the three. It lists only what the site's videos are tagged with on DrTalks.com, and is hidden when they have none.</li>
+				<li><strong>Expert</strong> shows only when two or more experts are connected.</li>
+				<li><strong>Order</strong>: newest or oldest first.</li>
+				<li>The address keeps the state as <code>?vq=…&amp;vabout=…&amp;vexpert=…&amp;vsort=…</code>, so the back button, a reload and shared links land on the same results.</li>
+			</ul>
+			<p>The search request has no nonce on purpose: it is read-only, and a nonce printed into a cached page expires and breaks search for every visitor.</p>
+			<h3>A single video</h3>
+			<p>Both layouts show an "All videos" link, the title, the player, the publish date and length with the "Watch on DrTalks" link, the description, the button, the transcript and chapters, the expert, guests and a <strong>More videos</strong> row.</p>
+			<ul>
+				<li><strong>The button</strong> comes from <strong>Appearance → Your Main Button</strong>, or from the video itself when it has its own (set on the Videos screen). A video's choice is stored as post meta (<code>_drtalks_cta_mode</code>, <code>_drtalks_cta_text</code>, <code>_drtalks_cta_url</code>) that the daily check never writes. <code>drtalks_get_video_cta( $post_id )</code> returns the button a video ends up with.</li>
+				<li><strong>Shorten long descriptions</strong> collapses the description in the browser (<code>assets/description.js</code>). The full text is always in the page's HTML, so search engines, screen readers and visitors without JavaScript get all of it.</li>
+			</ul>
+			<h3>Accent color</h3>
+			<p>It reaches <code>assets/frontend.css</code> as two CSS variables, <code>--drtalks-accent</code> and <code>--drtalks-on-accent</code> (black or white, whichever reads better on the accent). A theme with a sticky header can set <code>--drtalks-sticky-top</code> to move the Video style sidebar down.</p>
+			<h3>SEO plugins</h3>
+			<p>With Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework active, that plugin prints the description, Open Graph and Twitter tags, and this plugin adds only the VideoObject JSON-LD. Override the detection with the <code>drtalks_seo_plugin_active</code> filter.</p>
 
 			<h2 id="theme">Theme Integration</h2>
 			<p>Each video gets its own page at <code>/{archive_slug}/{video-slug}/</code> when the archive is enabled.</p>
@@ -338,10 +405,13 @@ $meta = drtalks_get_video_meta( $id );
 				<tbody>
 					<tr><td><code>single-drtalks_video.php</code></td><td>Full single-video page wrapper</td><td>Classic (non-block) themes</td></tr>
 					<tr><td><code>archive-drtalks_video.php</code></td><td>Full archive page wrapper</td><td>Classic (non-block) themes</td></tr>
+					<tr><td><code>content-archive.php</code></td><td>The video page itself: heading, search, filters and results</td><td>Classic and block themes</td></tr>
 					<tr><td><code>content-archive-card.php</code></td><td>One video card in the archive / search grid</td><td>Everywhere a card appears</td></tr>
 					<tr><td><code>content-single-theme.php</code></td><td>Single-video body, "theme" layout</td><td>Everywhere the single body renders</td></tr>
 					<tr><td><code>content-single-video.php</code></td><td>Single-video body, "video" layout</td><td>Everywhere the single body renders</td></tr>
 					<tr><td><code>partials/expert-bio.php</code></td><td>Expert bio block</td><td>Everywhere the bio renders</td></tr>
+					<tr><td><code>partials/cta.php</code></td><td>The button after the description</td><td>Single pages, the block and the shortcode</td></tr>
+					<tr><td><code>partials/more-videos.php</code></td><td>The "More videos" row</td><td>Single pages</td></tr>
 				</tbody>
 			</table>
 			<p>The <code>content-*</code> and <code>partials/*</code> files are shared by the archive, single pages, the shortcode, the Gutenberg block, and AJAX search, so overriding one changes that markup wherever it appears. The two full <code>*-drtalks_video.php</code> templates only affect the classic-PHP rendering path.</p>
@@ -359,19 +429,27 @@ $meta = drtalks_get_video_meta( $id );
 				<tbody>
 					<tr>
 						<td>Video URL looks like <code>?post_type=drtalks_video&amp;p=14</code> and 404s</td>
-						<td>Go to <a href="<?php echo esc_url( admin_url( 'options-permalink.php' ) ); ?>">Settings → Permalinks</a>, pick any structure other than Plain (e.g. <code>/%postname%/</code>), click Save</td>
+						<td>On the <a href="<?php echo esc_url( admin_url( 'admin.php?page=drtalks-videos' ) ); ?>">Videos screen</a>, click <strong>Switch it for me</strong>. Or go to <a href="<?php echo esc_url( admin_url( 'options-permalink.php' ) ); ?>">Settings → Permalinks</a>, pick any structure other than Plain (e.g. <code>/%postname%/</code>) and click Save</td>
 					</tr>
 					<tr>
-						<td>Expert card shows only the slug, no name or photo</td>
-						<td>Click <strong>Update to Latest</strong> on the expert card</td>
+						<td>An expert shows only the slug, no name or photo</td>
+						<td>Click <strong>Check now</strong> on the Videos screen</td>
 					</tr>
 					<tr>
-						<td>Expert count never reaches the total (e.g. stuck at "181 of 182")</td>
-						<td>Click <strong>Fetch Missing Videos</strong> on the expert card to pull in any videos not yet imported. If the count still won't reach the total, the remaining video is likely hidden or trashed — check <strong>DrTalks Videos → Debug → Expert Sync Diagnostics</strong>, which names the exact video and why</td>
+						<td>A video disappeared from the site</td>
+						<td>It was unpublished on DrTalks.com, or it is on the <strong>Hidden</strong> tab. An unpublished video returns on its own when it is published again</td>
 					</tr>
 					<tr>
-						<td>Expert says "syncing" forever</td>
-						<td>Open <a href="<?php echo esc_url( admin_url( 'tools.php?page=action-scheduler&action-group=drtalks' ) ); ?>">Tools → Scheduled Actions</a> and check the <code>drtalks</code> group. If actions are stuck in "pending", your server's cron isn't firing — click <strong>Update to Latest</strong> on the expert card, or set up a real cron job hitting <code>wp-cron.php</code></td>
+						<td>A new video or an edit hasn't arrived</td>
+						<td>The check runs once a day. Click <strong>Check now</strong> to run it right away</td>
+					</tr>
+					<tr>
+						<td>The health area, condition or symptom filter is missing from the video page</td>
+						<td>It shows once the site's videos have health areas, conditions or symptoms on DrTalks.com. They arrive with the daily check. Click <strong>Check now</strong> to bring them in sooner</td>
+					</tr>
+					<tr>
+						<td>The check never finishes</td>
+						<td>Open <a href="<?php echo esc_url( admin_url( 'tools.php?page=action-scheduler&action-group=drtalks' ) ); ?>">Tools → Scheduled Actions</a> and check the <code>drtalks</code> group. If actions are stuck in "pending", your server's cron isn't firing. Set up a real cron job hitting <code>wp-cron.php</code></td>
 					</tr>
 				</tbody>
 			</table>

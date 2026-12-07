@@ -7,7 +7,8 @@
  *  - connects rows to the embedded DrTalks player over window.postMessage
  *      Parent → embed: { type: 'drtalks:seek', time: number }      seek (seconds) and play
  *      Embed → parent: { type: 'drtalks:timeupdate', currentTime } throttled during playback
- *  - switches the Chapters/Transcript tabs
+ *  - switches the Chapters/Transcript tabs (arrow keys move between them)
+ *  - makes each list a single tab stop, with arrow keys moving between rows
  *  - highlights the active chapter/cue from playback position and keeps the
  *    active transcript line in view (paused while the reader scrolls or searches)
  *  - powers the transcript search (match highlighting + prev/next navigation)
@@ -101,20 +102,107 @@
 	// ---- Tabs -----------------------------------------------------------------
 
 	function setupTabs(panel) {
-		var tabs = panel.querySelectorAll('.drtalks-panel-tab');
+		var tabs = Array.prototype.slice.call(panel.querySelectorAll('.drtalks-panel-tab'));
 		if (tabs.length === 0) {
 			return;
 		}
-		tabs.forEach(function (tab) {
-			tab.addEventListener('click', function () {
-				var name = tab.getAttribute('data-drtalks-tab');
-				tabs.forEach(function (t) {
-					t.classList.toggle('is-active', t === tab);
-				});
-				panel.querySelectorAll('[data-drtalks-section]').forEach(function (section) {
-					section.hidden = section.getAttribute('data-drtalks-section') !== name;
-				});
+
+		function select(tab, focus) {
+			var name = tab.getAttribute('data-drtalks-tab');
+			tabs.forEach(function (t) {
+				var on = t === tab;
+				t.classList.toggle('is-active', on);
+				t.setAttribute('aria-selected', on ? 'true' : 'false');
+				// One tab stop for the pair; the arrow keys move between them.
+				t.tabIndex = on ? 0 : -1;
 			});
+			panel.querySelectorAll('[data-drtalks-section]').forEach(function (section) {
+				section.hidden = section.getAttribute('data-drtalks-section') !== name;
+			});
+			if (focus) {
+				tab.focus();
+			}
+		}
+
+		tabs.forEach(function (tab, index) {
+			tab.tabIndex = tab.classList.contains('is-active') ? 0 : -1;
+			tab.addEventListener('click', function () {
+				select(tab, false);
+			});
+			tab.addEventListener('keydown', function (event) {
+				var next = null;
+				if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+					next = tabs[(index + 1) % tabs.length];
+				} else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+					next = tabs[(index - 1 + tabs.length) % tabs.length];
+				} else if (event.key === 'Home') {
+					next = tabs[0];
+				} else if (event.key === 'End') {
+					next = tabs[tabs.length - 1];
+				}
+				if (next) {
+					event.preventDefault();
+					select(next, true);
+				}
+			});
+		});
+	}
+
+	// ---- Keyboard: one tab stop per list --------------------------------------
+
+	/**
+	 * A transcript can have hundreds of lines. Rather than making a keyboard
+	 * user tab through every one, each list is a single tab stop and the arrow
+	 * keys (plus Home / End) move between its rows. Enter or Space plays from
+	 * the focused row, as the rows are buttons.
+	 */
+	function setupRoving(container, selector) {
+		if (!container) {
+			return;
+		}
+		var rows = Array.prototype.slice.call(container.querySelectorAll(selector));
+		if (rows.length === 0) {
+			return;
+		}
+		rows.forEach(function (row, index) {
+			row.tabIndex = index === 0 ? 0 : -1;
+		});
+
+		function moveTo(index) {
+			var target = rows[Math.max(0, Math.min(rows.length - 1, index))];
+			rows.forEach(function (row) {
+				row.tabIndex = row === target ? 0 : -1;
+			});
+			target.focus();
+		}
+
+		container.addEventListener('keydown', function (event) {
+			var index = rows.indexOf(document.activeElement);
+			if (index === -1) {
+				return;
+			}
+			if (event.key === 'ArrowDown') {
+				moveTo(index + 1);
+			} else if (event.key === 'ArrowUp') {
+				moveTo(index - 1);
+			} else if (event.key === 'Home') {
+				moveTo(0);
+			} else if (event.key === 'End') {
+				moveTo(rows.length - 1);
+			} else {
+				return;
+			}
+			event.preventDefault();
+		});
+
+		// Clicking a row makes it the list's tab stop.
+		container.addEventListener('focusin', function (event) {
+			var index = rows.indexOf(event.target);
+			if (index !== -1) {
+				rows.forEach(function (row) {
+					row.tabIndex = row === event.target ? 0 : -1;
+				});
+			}
 		});
 	}
 
@@ -297,6 +385,8 @@
 
 		setupTabs(panel);
 		setupSearch(panel, player);
+		setupRoving(panel.querySelector('.drtalks-chapters-list'), '.drtalks-chapter-row');
+		setupRoving(player.cueContainer, '.drtalks-cue-row');
 
 		if (player.chapterRows.length > 0 || player.cueRows.length > 0) {
 			players.push(player);

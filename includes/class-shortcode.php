@@ -15,6 +15,9 @@ class DrTalks_Shortcode {
 		// Composite shortcode — the whole embed with per-section toggles.
 		add_shortcode( 'drtalks_video', [ __CLASS__, 'render' ] );
 
+		// A grid of videos for any page, e.g. the newest three on a homepage.
+		add_shortcode( 'drtalks_videos', [ __CLASS__, 'render_grid' ] );
+
 		// Atomic shortcodes — each outputs one piece, for use inside theme templates.
 		add_shortcode( 'drtalks_video_iframe',      [ __CLASS__, 'render_iframe' ] );
 		add_shortcode( 'drtalks_video_title',       [ __CLASS__, 'render_title' ] );
@@ -42,6 +45,7 @@ class DrTalks_Shortcode {
 				'transcript'  => '1',
 				'author'      => '1',
 				'guests'      => '1',
+				'button'      => '1',
 			],
 			$atts,
 			'drtalks_video'
@@ -59,9 +63,53 @@ class DrTalks_Shortcode {
 			'show_transcript'  => self::truthy( $atts['transcript'] ),
 			'show_author'      => self::truthy( $atts['author'] ),
 			'show_guests'      => self::truthy( $atts['guests'] ),
+			'show_button'      => self::truthy( $atts['button'] ),
 		];
 
 		return drtalks_render_block_video( $slug, $options );
+	}
+
+	/**
+	 * [drtalks_videos count="3" columns="3" expert="" health_area="" condition="" symptom="" order="" link="1" heading=""]
+	 *
+	 * A grid of the site's videos. Same options as the DrTalks Videos Grid block.
+	 * health_area, condition and symptom take a DrTalks slug; set one of them.
+	 */
+	public static function render_grid( $atts ): string {
+		$atts = shortcode_atts(
+			[
+				'count'   => '3',
+				'columns' => '3',
+				'expert'      => '',  // A connected expert's DrTalks slug. Empty = everyone.
+				'health_area' => '',  // One of these three, as a DrTalks slug. The first set wins.
+				'condition'   => '',
+				'symptom'     => '',
+				'order'   => '',   // newest | oldest. Empty = the order set in Appearance.
+				'link'    => '1',  // Show an "All videos" link to the video page.
+				'heading' => '',
+			],
+			is_array( $atts ) ? $atts : [],
+			'drtalks_videos'
+		);
+
+		$about = '';
+		foreach ( [ 'health_area' => 'area', 'condition' => 'condition', 'symptom' => 'symptom' ] as $att => $group ) {
+			$slug = sanitize_title( (string) $atts[ $att ] );
+			if ( $slug !== '' ) {
+				$about = $group . '.' . $slug;
+				break;
+			}
+		}
+
+		return drtalks_render_videos_grid( [
+			'about'   => $about,
+			'count'   => absint( $atts['count'] ),
+			'columns' => absint( $atts['columns'] ),
+			'expert'  => sanitize_title( $atts['expert'] ),
+			'order'   => sanitize_key( $atts['order'] ),
+			'link'    => self::truthy( $atts['link'] ),
+			'heading' => sanitize_text_field( $atts['heading'] ),
+		] );
 	}
 
 	// --- Atomic shortcodes ----------------------------------------------------
@@ -77,10 +125,9 @@ class DrTalks_Shortcode {
 			?: 'https://drtalks.com/embed/videos/' . rawurlencode( sanitize_title( $atts['slug'] ) );
 
 		self::enqueue_style();
-		return sprintf(
-			'<div class="drtalks-video-player"><iframe src="%s" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>',
-			esc_url( $embed_url )
-		);
+		ob_start();
+		drtalks_render_player( (string) $embed_url, get_the_title( $post->ID ) );
+		return (string) ob_get_clean();
 	}
 
 	public static function render_title( array $atts ): string {
