@@ -119,7 +119,12 @@ class DrTalks_API_Client {
 			$body   = wp_remote_retrieve_body( $response );
 			$json   = json_decode( $body, true );
 			$detail = isset( $json['message'] ) ? $json['message'] : wp_remote_retrieve_response_message( $response );
-			$error  = new WP_Error( 'api_error', "DrTalks API HTTP $code: $detail (URL: $url)" );
+			// `status` and `body_error` let callers tell an explicit "not found" from
+			// the DrTalks API (its 404s carry a JSON `error`) apart from an outage.
+			$error  = new WP_Error( 'api_error', "DrTalks API HTTP $code: $detail (URL: $url)", [
+				'status'     => (int) $code,
+				'body_error' => is_array( $json ) && isset( $json['error'] ) && is_string( $json['error'] ) ? $json['error'] : '',
+			] );
 			DrTalks_Debug::error( 'API non-200', [ 'url' => $url, 'status' => $code, 'detail' => $detail ] );
 			return $error;
 		}
@@ -200,6 +205,10 @@ class DrTalks_API_Client {
 			'_drtalks_captions_url'     => esc_url_raw( $v['captions_url'] ?? '' ),
 			'_drtalks_chapters'         => $chapters,
 			'_drtalks_published_at'     => sanitize_text_field( $v['published_at'] ?? '' ),
+			// Stable id on DrTalks.com and its last-changed time (ISO 8601, UTC).
+			// Both are empty against an API that predates them.
+			'_drtalks_video_id'         => absint( $v['id'] ?? 0 ),
+			'_drtalks_modified_at'      => sanitize_text_field( $v['modified_at'] ?? '' ),
 			'_drtalks_synced_at'        => absint( time() ),
 			'_drtalks_expert_slug'      => sanitize_title( $expert['slug'] ?? '' ),
 			'_drtalks_expert_name'      => sanitize_text_field( $expert['name'] ?? '' ),

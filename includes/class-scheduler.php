@@ -22,6 +22,7 @@ class DrTalks_Scheduler {
 	const HOOK_FETCH_TRANSCRIPT = 'drtalks/fetch_transcript';
 	const HOOK_FETCH_CUES       = 'drtalks/fetch_cues';
 	const HOOK_CLEANUP_ORPHANS  = 'drtalks/cleanup_orphans';
+	const HOOK_CHECK_SINGLES    = 'drtalks/check_singles';
 	const BATCH_SIZE            = 10;
 
 	public static function init(): void {
@@ -30,6 +31,7 @@ class DrTalks_Scheduler {
 		add_action( self::HOOK_FETCH_TRANSCRIPT,  [ __CLASS__, 'run_fetch_transcript' ] );
 		add_action( self::HOOK_FETCH_CUES,        [ __CLASS__, 'run_fetch_cues' ] );
 		add_action( self::HOOK_CLEANUP_ORPHANS,   [ __CLASS__, 'run_cleanup_orphans' ] );
+		add_action( self::HOOK_CHECK_SINGLES,     [ __CLASS__, 'run_check_singles' ] );
 	}
 
 	// --- Schedule management -------------------------------------------------
@@ -46,7 +48,11 @@ class DrTalks_Scheduler {
 			return;
 		}
 
-		$schedule = get_option( 'drtalks_sync_schedule', 'daily' );
+		// The check runs once a day on every site. A check also takes videos off
+		// the site when they are removed on DrTalks.com, so "weekly" or "manual"
+		// would leave a pulled video up for a week, or for good. The old
+		// drtalks_sync_schedule option is no longer read.
+		$schedule = 'daily';
 
 		// --- Expert sync fan-out ---
 		if ( $schedule === 'manual' ) {
@@ -144,15 +150,34 @@ class DrTalks_Scheduler {
 	 * Recurring fan-out: queue one sync_expert action per active expert.
 	 */
 	public static function run_sync_all_experts(): void {
+		// Set once by an upgrade that needs every video re-downloaded.
+		$force = (bool) get_option( DrTalks_Check::FORCE_OPTION );
+		if ( $force ) {
+			delete_option( DrTalks_Check::FORCE_OPTION );
+		}
+		self::queue_check_all( $force );
+	}
+
+	/**
+	 * Queue a full check now: every connected expert, plus the videos added
+	 * one by one. Used by the daily schedule and by "Check now".
+	 *
+	 * @param bool $force Re-download every video, whether or not it changed.
+	 */
+	public static function queue_check_all( bool $force = false ): void {
 		$slugs = json_decode( get_option( 'drtalks_expert_slugs', '[]' ), true );
 		if ( ! is_array( $slugs ) ) {
-			return;
+			$slugs = [];
 		}
 		foreach ( $slugs as $slug ) {
 			$slug = sanitize_title( $slug );
 			if ( $slug ) {
-				self::queue_sync_expert( $slug, 0 );
+				self::queue_sync_expert( $slug, 0, $force );
 			}
+		}
+		if ( function_exists( 'as_enqueue_async_action' )
+			&& ! as_has_scheduled_action( self::HOOK_CHECK_SINGLES, [ $force ], self::GROUP ) ) {
+			as_enqueue_async_action( self::HOOK_CHECK_SINGLES, [ $force ], self::GROUP );
 		}
 		if ( ! empty( $slugs ) ) {
 			update_option( 'drtalks_last_sync_started_at', time(), false );
@@ -160,10 +185,19 @@ class DrTalks_Scheduler {
 	}
 
 	/**
-	 * Sync one batch of videos for an expert. Re-schedules itself if more remain.
+	 * Check the videos that were added one by one.
+	 */
+	public static function run_check_singles( $force = false ): void {
+		DrTalks_Check::check_singles( (bool) $force );
+	}
+
+	/**
+	 * Check one batch of an expert's videos: add, update and (on the last
+	 * batch) remove. Re-schedules itself while more remain.
 	 *
 	 * @param string $expert_slug
-	 * @param int    $offset  Number of videos already processed in prior runs of this sweep.
+	 * @param int    $offset          Number of videos already processed in prior runs of this sweep.
+	 * @param bool   $update_existing Re-download every video, changed or not.
 	 */
 	public static function run_sync_expert( string $expert_slug, int $offset = 0, bool $update_existing = false ): void {
 		$expert_slug = sanitize_title( $expert_slug );
@@ -171,8 +205,7 @@ class DrTalks_Scheduler {
 			return;
 		}
 
-		$sync   = new DrTalks_Sync();
-		$result = $sync->sync_expert_batch( $expert_slug, self::BATCH_SIZE, $offset, $update_existing );
+		$result = DrTalks_Check::run_batch( $expert_slug, self::BATCH_SIZE, $offset, (bool) $update_existing );
 
 		// Update synced_count using the new video_slugs model.
 		$meta_all    = json_decode( get_option( 'drtalks_experts_meta', '{}' ), true );
@@ -358,7 +391,7 @@ class DrTalks_Scheduler {
 	 * $data['last']      (int)  — Unix timestamp of last completed fan-out
 	 */
 	public static function get_global_sync_status(): array {
-		$schedule = get_option( 'drtalks_sync_schedule', 'daily' );
+		$schedule = 'daily'; // Fixed: see ensure_recurring_scheduled().
 		$last     = (int) get_option( 'drtalks_last_sync_completed_at', 0 );
 
 		// Check for any pending / in-progress expert-level sync actions.

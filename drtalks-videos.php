@@ -23,6 +23,12 @@ define( 'DRTALKS_VIDEOS_FILE', __FILE__ );
 define( 'DRTALKS_VIDEOS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRTALKS_VIDEOS_URL', plugin_dir_url( __FILE__ ) );
 
+// Most sites connect one expert. The cap keeps the load on DrTalks.com down.
+// Sites that connected more under an older version keep the ones they have.
+define( 'DRTALKS_VIDEOS_MAX_EXPERTS', 3 );
+// Bumped when stored data or schedules need a one-time upgrade (see drtalks_videos_maybe_upgrade()).
+define( 'DRTALKS_VIDEOS_DB_VERSION', 2 );
+
 if ( ! defined( 'DRTALKS_API_URL' ) ) {
 	define( 'DRTALKS_API_URL', 'https://account.drtalks.com/wp-json/drtalks/v1' );
 }
@@ -40,8 +46,10 @@ require_once DRTALKS_VIDEOS_DIR . 'includes/class-post-type.php';
 require_once DRTALKS_VIDEOS_DIR . 'admin/class-admin-page.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-api-client.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-sync.php';
+require_once DRTALKS_VIDEOS_DIR . 'includes/class-check.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-scheduler.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-ajax.php';
+require_once DRTALKS_VIDEOS_DIR . 'includes/class-admin-api.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-metabox.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-block.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-shortcode.php';
@@ -75,6 +83,7 @@ add_action( 'init', [ 'DrTalks_Post_Type', 'init_templates' ] );
 // archive posts_per_page (e.g. Divi's et_custom_posts_per_page at priority 10),
 // otherwise the plugin's drtalks_videos_per_page setting gets overridden.
 add_action( 'pre_get_posts', [ 'DrTalks_Post_Type', 'filter_archive_query' ], 99 );
+add_action( 'template_redirect', [ 'DrTalks_Post_Type', 'redirect_hidden' ] );
 add_action( 'init', [ 'DrTalks_Shortcode', 'init' ] );
 DrTalks_SEO::init();
 add_action( 'admin_menu', [ 'DrTalks_Admin_Page', 'add_menu' ] );
@@ -82,12 +91,32 @@ add_action( 'admin_init', [ 'DrTalks_Admin_Page', 'init' ] );
 add_action( 'add_meta_boxes', [ 'DrTalks_Metabox', 'register' ] );
 add_action( 'init', [ 'DrTalks_Block', 'register' ] );
 DrTalks_Ajax::init();
+DrTalks_Admin_Api::init();
 DrTalks_Debug::init_admin();
 DrTalks_Scheduler::init();
 DrTalks_Divi_Compat::init();
 
 // Ensure the Action Scheduler recurring action is always registered.
 add_action( 'init', [ 'DrTalks_Scheduler', 'ensure_recurring_scheduled' ], 20 );
+
+/**
+ * One-time upgrade for sites that already run the plugin.
+ *
+ * DB version 2: the check is fixed at daily (it used to follow the
+ * drtalks_sync_schedule option), and the first check after the upgrade
+ * re-downloads every video once, so existing videos get their DrTalks.com
+ * publish date, id, current title and anything that changed since they synced.
+ */
+function drtalks_videos_maybe_upgrade(): void {
+	if ( (int) get_option( 'drtalks_videos_db_version', 1 ) >= DRTALKS_VIDEOS_DB_VERSION ) {
+		return;
+	}
+	update_option( DrTalks_Check::FORCE_OPTION, 1, false );
+	DrTalks_Scheduler::reschedule_recurring();
+	update_option( 'drtalks_videos_db_version', DRTALKS_VIDEOS_DB_VERSION, false );
+}
+// Priority 25: after Action Scheduler has loaded and the recurring action exists.
+add_action( 'init', 'drtalks_videos_maybe_upgrade', 25 );
 
 add_action( 'admin_notices', function () {
 	$error = get_transient( 'drtalks_sync_error' );

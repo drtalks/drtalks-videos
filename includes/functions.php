@@ -439,7 +439,10 @@ function drtalks_render_block_video( string $slug, array $options = [] ): string
 		],
 	] );
 
-	if ( ! $posts ) {
+	// A video that was hidden, or taken off because it was removed on
+	// DrTalks.com, still has a (draft) post. Don't fetch it on every page view;
+	// the daily check brings it back if it is published again.
+	if ( ! $posts && DrTalks_Check::off_reason_for_slug( $slug ) === '' ) {
 		// No local post yet — sync it now so description/transcript/author are available.
 		$sync = new DrTalks_Sync();
 		$sync->sync_video( $slug );

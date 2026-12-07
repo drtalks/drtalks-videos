@@ -193,9 +193,10 @@ class DrTalks_Post_Type {
 			}
 		}
 
-		// 3. Exclude hidden videos.
-		$hidden = json_decode( get_option( 'drtalks_hidden_videos', '[]' ), true );
-		if ( is_array( $hidden ) && ! empty( $hidden ) ) {
+		// 3. Exclude hidden videos. (The option stores one array per video, so
+		// the slugs have to be pulled out before comparing.)
+		$hidden = array_keys( DrTalks_Check::hidden_slugs() );
+		if ( ! empty( $hidden ) ) {
 			$allowed = array_values( array_diff( $allowed, $hidden ) );
 		}
 
@@ -227,6 +228,11 @@ class DrTalks_Post_Type {
 
 		$query->set( 'posts_per_page', (int) get_option( 'drtalks_videos_per_page', 12 ) );
 
+		// Posts are dated with the video's DrTalks.com publish date, so this is
+		// "newest on DrTalks first" unless the owner chose oldest first.
+		$query->set( 'orderby', 'date' );
+		$query->set( 'order', get_option( 'drtalks_video_order', 'newest' ) === 'oldest' ? 'ASC' : 'DESC' );
+
 		// Restrict to posts whose _drtalks_video_slug is in the allowed list.
 		$meta_query   = $query->get( 'meta_query' ) ?: [];
 		$meta_query[] = [
@@ -235,6 +241,39 @@ class DrTalks_Post_Type {
 			'compare' => 'IN',
 		];
 		$query->set( 'meta_query', $meta_query );
+	}
+
+	/**
+	 * A hidden video's page is gone, but links to it may still be out there.
+	 * Send them to the video archive instead of a dead end. Temporary redirect:
+	 * the page comes back at the same address when the video is brought back.
+	 */
+	public static function redirect_hidden(): void {
+		if ( ! is_404() || ! get_option( 'drtalks_archive_enabled', true ) ) {
+			return;
+		}
+		$name = (string) ( get_query_var( 'drtalks_video' ) ?: '' );
+		if ( $name === '' ) {
+			return;
+		}
+		$posts = get_posts( [
+			'post_type'      => 'drtalks_video',
+			'post_status'    => 'draft',
+			'name'           => sanitize_title( $name ),
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'meta_query'     => [
+				[ 'key' => DrTalks_Check::OFF_META, 'value' => DrTalks_Check::OFF_HIDDEN ],
+			],
+		] );
+		if ( empty( $posts ) ) {
+			return;
+		}
+		$archive = get_post_type_archive_link( 'drtalks_video' );
+		if ( $archive ) {
+			wp_safe_redirect( $archive, 302 );
+			exit;
+		}
 	}
 
 	public static function register(): void {

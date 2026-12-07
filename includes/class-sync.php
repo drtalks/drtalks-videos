@@ -110,7 +110,7 @@ class DrTalks_Sync {
 					$skipped++;
 					continue;
 				}
-				$this->update_post_meta_from_data( $post->ID, $video_data );
+				$this->apply( $post->ID, $video_data );
 				$updated++;
 			} else {
 				$skipped++;
@@ -139,101 +139,6 @@ class DrTalks_Sync {
 	}
 
 	/**
-	 * Sync one batch of an expert's videos starting at $offset.
-	 * Used by Action Scheduler — each batch is one action, lightweight enough to
-	 * complete in a few seconds. Caller re-schedules with offset+batch_size if has_more.
-	 *
-	 * @param  bool   $update_existing When true, re-fetch and update posts that already
-	 *                                 exist (and restore trashed ones) instead of skipping
-	 *                                 them. Used by the "Update to Latest" button.
-	 * @return array { processed: int, has_more: bool, error: string|null }
-	 */
-	public function sync_expert_batch( string $expert_slug, int $batch_size = 10, int $offset = 0, bool $update_existing = false ): array {
-		set_time_limit( 60 );
-
-		// Page math: API pages are 1-indexed, batch_size aligned.
-		$page      = (int) floor( $offset / $batch_size ) + 1;
-		$page_size = $batch_size;
-
-		$result = $this->api->get_expert_videos( $expert_slug, $page, $page_size );
-		if ( is_wp_error( $result ) ) {
-			$msg = $result->get_error_message();
-			set_transient( 'drtalks_sync_error', $msg, DAY_IN_SECONDS );
-			return [ 'processed' => 0, 'has_more' => false, 'error' => $msg ];
-		}
-
-		$videos   = $result['videos'] ?? [];
-		$has_more = (bool) ( $result['has_more'] ?? false );
-
-		// Build the slug list for this batch.
-		$batch_slugs = [];
-		foreach ( $videos as $v ) {
-			$slug = sanitize_title( $v['slug'] ?? '' );
-			if ( $slug ) {
-				$batch_slugs[] = $slug;
-			}
-		}
-
-		// Accumulate video_slugs in expert meta so the full list builds up across batches.
-		$meta_all = json_decode( get_option( 'drtalks_experts_meta', '{}' ), true );
-		if ( ! is_array( $meta_all ) ) {
-			$meta_all = [];
-		}
-		$existing_slugs = $meta_all[ $expert_slug ]['video_slugs'] ?? [];
-		$merged_slugs   = array_values( array_unique( array_merge( $existing_slugs, $batch_slugs ) ) );
-		$meta_all[ $expert_slug ] = array_merge( $meta_all[ $expert_slug ] ?? [], [ 'video_slugs' => $merged_slugs ] );
-		update_option( 'drtalks_experts_meta', wp_json_encode( $meta_all ), false );
-
-		// Load existing posts for this batch by video slug (new model, cross-expert safe).
-		$existing   = ! empty( $batch_slugs ) ? $this->get_existing_posts_by_slugs( $batch_slugs ) : [];
-
-		$hidden_raw = json_decode( get_option( 'drtalks_hidden_videos', '[]' ), true );
-		$hidden     = [];
-		if ( is_array( $hidden_raw ) ) {
-			foreach ( $hidden_raw as $item ) {
-				if ( ! empty( $item['slug'] ) ) {
-					$hidden[ sanitize_title( $item['slug'] ) ] = true;
-				}
-			}
-		}
-
-		$processed = 0;
-		foreach ( $videos as $v ) {
-			$slug = sanitize_title( $v['slug'] ?? '' );
-			if ( ! $slug || isset( $hidden[ $slug ] ) ) {
-				continue;
-			}
-			if ( isset( $existing[ $slug ] ) ) {
-				if ( ! $update_existing ) {
-					// Insert-only mode — skip existing to keep each batch cheap.
-					continue;
-				}
-				// Update mode: restore from trash if needed, then re-fetch + overwrite meta.
-				$post = $existing[ $slug ];
-				if ( $post->post_status === 'trash' ) {
-					wp_update_post( [ 'ID' => $post->ID, 'post_status' => 'publish' ] );
-				}
-				$video_data = $this->api->get_video( $slug );
-				if ( is_wp_error( $video_data ) ) {
-					continue;
-				}
-				$this->update_post_meta_from_data( $post->ID, $video_data );
-				$processed++;
-				continue;
-			}
-			$video_data = $this->api->get_video( $slug );
-			if ( is_wp_error( $video_data ) ) {
-				continue;
-			}
-			$this->create_post( $slug, $video_data );
-			$processed++;
-		}
-
-		delete_transient( 'drtalks_sync_error' );
-		return [ 'processed' => $processed, 'has_more' => $has_more, 'error' => null ];
-	}
-
-	/**
 	 * Import a single video by slug.
 	 *
 	 * @return int|WP_Error  Post ID on success.
@@ -250,18 +155,13 @@ class DrTalks_Sync {
 			// If the post was trashed (e.g. from a previous remove_video call),
 			// restore it to publish so get_permalink() returns a proper URL and
 			// the admin panel query (post_status=publish) can find it again.
-			$update_args = [ 'ID' => $existing->ID ];
-			if ( $existing->post_status === 'trash' ) {
-				$update_args['post_status'] = 'publish';
+			// A hidden video stays hidden; anything else that is off the site
+			// (trashed, or taken off by a check) comes back.
+			$this->apply( $existing->ID, $video_data );
+			if ( $existing->post_status !== 'publish'
+				&& get_post_meta( $existing->ID, DrTalks_Check::OFF_META, true ) !== DrTalks_Check::OFF_HIDDEN ) {
+				DrTalks_Check::put_back( $existing->ID );
 			}
-			// Always sync the title from the API in case it changed.
-			if ( ! empty( $video_data['_title'] ) ) {
-				$update_args['post_title'] = $video_data['_title'];
-			}
-			if ( count( $update_args ) > 1 ) {
-				wp_update_post( $update_args );
-			}
-			$this->update_post_meta_from_data( $existing->ID, $video_data );
 			return $existing->ID;
 		}
 
@@ -271,14 +171,17 @@ class DrTalks_Sync {
 	/**
 	 * Create a new drtalks_video CPT post.
 	 *
+	 * The post is dated with the video's original DrTalks.com publish date, so
+	 * "newest first" on the site means newest on DrTalks.com, not newest synced.
+	 *
 	 * @return int|false
 	 */
-	private function create_post( string $slug, array $data ) {
-		$post_id = wp_insert_post( [
+	public function create_post( string $slug, array $data ) {
+		$post_id = wp_insert_post( array_merge( [
 			'post_type'   => 'drtalks_video',
 			'post_status' => 'publish',
 			'post_title'  => $data['_title'] ?? $slug,
-		], true );
+		], self::date_args( (string) ( $data['_drtalks_published_at'] ?? '' ) ) ), true );
 
 		if ( is_wp_error( $post_id ) ) {
 			DrTalks_Debug::error( "create_post failed: $slug", [ 'error' => $post_id->get_error_message() ] );
@@ -288,6 +191,47 @@ class DrTalks_Sync {
 		$this->update_post_meta_from_data( $post_id, $data );
 
 		return $post_id;
+	}
+
+	/**
+	 * Overwrite an existing post with fresh API data: title, publish date and
+	 * every meta field. DrTalks.com always wins over local edits.
+	 *
+	 * @param string $list_modified The `modified_at` the expert's video list
+	 *                              reported, when the caller has it. Stored so
+	 *                              the next check compares like with like.
+	 */
+	public function apply( int $post_id, array $data, string $list_modified = '' ): void {
+		$args = self::date_args( (string) ( $data['_drtalks_published_at'] ?? '' ) );
+		if ( ! empty( $data['_title'] ) ) {
+			$args['post_title'] = $data['_title'];
+		}
+		if ( $args ) {
+			wp_update_post( array_merge( [ 'ID' => $post_id ], $args ) );
+		}
+		$this->update_post_meta_from_data( $post_id, $data );
+		if ( $list_modified !== '' ) {
+			update_post_meta( $post_id, '_drtalks_modified_at', $list_modified );
+		}
+	}
+
+	/**
+	 * wp_insert_post / wp_update_post date arguments for an ISO 8601 publish
+	 * date. Empty when the date is missing, unparseable or in the future.
+	 *
+	 * @return array { post_date_gmt, post_date, edit_date } or [].
+	 */
+	public static function date_args( string $published_at ): array {
+		$ts = $published_at !== '' ? strtotime( $published_at ) : false;
+		if ( ! $ts || $ts > time() ) {
+			return [];
+		}
+		$gmt = gmdate( 'Y-m-d H:i:s', $ts );
+		return [
+			'post_date_gmt' => $gmt,
+			'post_date'     => get_date_from_gmt( $gmt ),
+			'edit_date'     => true,
+		];
 	}
 
 	/**
@@ -304,6 +248,8 @@ class DrTalks_Sync {
 			'_drtalks_captions_url',
 			'_drtalks_chapters',
 			'_drtalks_published_at',
+			'_drtalks_video_id',
+			'_drtalks_modified_at',
 			'_drtalks_synced_at',
 			'_drtalks_expert_slug',
 			'_drtalks_expert_name',
@@ -337,6 +283,17 @@ class DrTalks_Sync {
 	 * @return WP_Post[]  Keyed by _drtalks_video_slug value.
 	 */
 	private function get_existing_posts_by_slugs( array $slugs ): array {
+		return $this->find_posts( $slugs );
+	}
+
+	/**
+	 * Existing posts for a set of video slugs, in any state the plugin uses:
+	 * live, taken off the site (draft) or trashed. Keyed by video slug.
+	 *
+	 * @param  string[] $slugs
+	 * @return WP_Post[]
+	 */
+	public function find_posts( array $slugs ): array {
 		$slugs = array_values( array_filter( $slugs ) );
 		if ( empty( $slugs ) ) {
 			return [];
@@ -344,7 +301,7 @@ class DrTalks_Sync {
 
 		$posts = get_posts( [
 			'post_type'      => 'drtalks_video',
-			'post_status'    => [ 'publish', 'trash' ],
+			'post_status'    => [ 'publish', 'draft', 'trash' ],
 			'posts_per_page' => -1,
 			'meta_query'     => [
 				[

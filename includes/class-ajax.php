@@ -253,6 +253,22 @@ class DrTalks_Ajax {
 			update_option( 'drtalks_videos_per_row', $videos_per_row );
 		}
 
+		// Both are optional: only saved when the request sends them.
+		if ( isset( $_POST['video_order'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+			$video_order = sanitize_key( wp_unslash( $_POST['video_order'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+			if ( in_array( $video_order, [ 'newest', 'oldest' ], true ) ) {
+				update_option( 'drtalks_video_order', $video_order );
+			}
+		}
+		if ( isset( $_POST['include_guests'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+			$include_guests = ! empty( $_POST['include_guests'] ) ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in self::verify()
+			if ( $include_guests !== (int) DrTalks_Check::include_guests() ) {
+				update_option( 'drtalks_include_guests', $include_guests );
+				// Guest videos come off, or come back, on the next check: run it now.
+				DrTalks_Scheduler::queue_check_all();
+			}
+		}
+
 		wp_send_json_success( [
 			'archive_url'          => home_url( '/' . $archive_slug . '/' ),
 			'pretty_permalinks'    => ! empty( get_option( 'permalink_structure' ) ),
@@ -371,8 +387,8 @@ class DrTalks_Ajax {
 			wp_send_json_error( 'Expert already added.' );
 		}
 
-		if ( count( $slugs ) >= 5 ) {
-			wp_send_json_error( 'Maximum 5 experts allowed.' );
+		if ( count( $slugs ) >= DRTALKS_VIDEOS_MAX_EXPERTS ) {
+			wp_send_json_error( sprintf( 'You can connect up to %d experts. Remove one to add another.', DRTALKS_VIDEOS_MAX_EXPERTS ) );
 		}
 
 		// Name and photo come from the search result already shown to the user.
@@ -711,9 +727,10 @@ class DrTalks_Ajax {
 			update_option( 'drtalks_hidden_videos', wp_json_encode( $hidden ), false );
 		}
 
-		// Delete CPT post.
+		// Take the page off the site but keep the post, so bringing the video
+		// back is instant and it returns at the same address.
 		if ( $post ) {
-			wp_delete_post( $post->ID, true );
+			DrTalks_Check::take_off( $post->ID, DrTalks_Check::OFF_HIDDEN );
 		}
 
 		wp_send_json_success( [
@@ -760,11 +777,18 @@ class DrTalks_Ajax {
 			$hidden = [];
 		}
 
-		// Recreate the CPT post via API before modifying state.
-		$sync   = new DrTalks_Sync();
-		$result = $sync->sync_video( $slug );
-		if ( is_wp_error( $result ) ) {
-			wp_send_json_error( $result->get_error_message() );
+		// Hidden videos keep their post: just publish it again. Videos hidden by
+		// an older version were deleted, so those are fetched from the API.
+		$existing = self::get_cpt_post_by_slug( $slug );
+		if ( $existing && $existing->post_status === 'draft' ) {
+			DrTalks_Check::put_back( $existing->ID );
+			$result = $existing->ID;
+		} else {
+			$sync   = new DrTalks_Sync();
+			$result = $sync->sync_video( $slug );
+			if ( is_wp_error( $result ) ) {
+				wp_send_json_error( $result->get_error_message() );
+			}
 		}
 
 		// Only remove from hidden list after successful post creation.
