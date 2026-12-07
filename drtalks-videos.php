@@ -1,7 +1,6 @@
 <?php
 /**
  * Plugin Name:  DrTalks Videos
- * Plugin URI:   [PLUGIN URI]
  * Description:  Sync and embed DrTalks expert videos on any WordPress site.
  * Version:      1.2.0
  * Author:       DrTalks
@@ -9,7 +8,7 @@
  * License:      GPL-2.0-or-later
  * License URI:  https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:  drtalks-videos
- * Requires at least: 6.4
+ * Requires at least: 6.5
  * Requires PHP: 8.0
  *
  * @package DrTalksVideos
@@ -52,7 +51,7 @@ require_once DRTALKS_VIDEOS_DIR . 'includes/class-divi-compat.php';
 register_activation_hook( __FILE__, 'drtalks_videos_activate' );
 register_deactivation_hook( __FILE__, 'drtalks_videos_deactivate' );
 // No uninstall cleanup by design: video posts and settings stay in the database
-// so reinstalling the plugin picks them up again.
+// so reinstalling the plugin picks them up again. uninstall.php is a guard only.
 
 function drtalks_videos_activate(): void {
 	DrTalks_Post_Type::register();
@@ -96,7 +95,7 @@ add_action( 'admin_notices', function () {
 		printf(
 			'<div class="notice notice-warning is-dismissible"><p><strong>DrTalks sync failed:</strong> %s <a href="%s">Retry Now</a></p></div>',
 			esc_html( $error ),
-			esc_url( admin_url( 'admin.php?page=drtalks-videos&drtalks_retry=1' ) )
+			esc_url( wp_nonce_url( admin_url( 'admin.php?page=drtalks-videos&drtalks_retry=1' ), 'drtalks_retry_sync' ) )
 		);
 	}
 } );

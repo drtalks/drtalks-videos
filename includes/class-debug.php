@@ -219,7 +219,7 @@ class DrTalks_Debug {
 					<tr><th>API base URL</th><td><?php echo esc_html( DRTALKS_API_URL ); ?></td></tr>
 					<tr><th>Debug logging</th><td><?php echo $debug_on; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup; the only variable part is esc_html()'d above. ?></td></tr>
 					<tr><th>CPT posts (publish)</th><td><?php echo esc_html( $cpt_count ); ?></td></tr>
-					<tr><th>Next cron run</th><td><?php echo $cron_next ? esc_html( get_date_from_gmt( date( 'Y-m-d H:i:s', $cron_next ) ) ) : '<em>not scheduled</em>'; ?></td></tr>
+					<tr><th>Next cron run</th><td><?php echo $cron_next ? esc_html( get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $cron_next ) ) ) : '<em>not scheduled</em>'; ?></td></tr>
 					<tr><th>Permalink structure</th><td><?php echo get_option( 'permalink_structure' ) ? esc_html( get_option( 'permalink_structure' ) ) : '<span style="color:red">PLAIN (video pages will break!)</span>'; ?></td></tr>
 					<tr><th>blocks/build/index.js</th><td><?php echo file_exists( DRTALKS_VIDEOS_DIR . 'blocks/build/index.js' ) ? '<span style="color:green">exists</span>' : '<span style="color:red">MISSING — Gutenberg block editor UI disabled</span>'; ?></td></tr>
 				</tbody>
@@ -264,7 +264,7 @@ class DrTalks_Debug {
 			? as_next_scheduled_action( DrTalks_Scheduler::HOOK_CLEANUP_ORPHANS, [], DrTalks_Scheduler::GROUP )
 			: false;
 		$next_cleanup_str = $next_cleanup
-			? get_date_from_gmt( date( 'Y-m-d H:i:s', $next_cleanup ) )
+			? get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $next_cleanup ) )
 			: '<em>not scheduled — will be set up on next page load</em>';
 		?>
 		<table class="widefat fixed" style="max-width:700px;margin-bottom:12px;">

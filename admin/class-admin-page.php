@@ -54,6 +54,7 @@ class DrTalks_Admin_Page {
 	public static function init(): void {
 		// Handle retry request from admin notice link.
 		if ( isset( $_GET['drtalks_retry'] ) && current_user_can( 'manage_options' ) ) {
+			check_admin_referer( 'drtalks_retry_sync' );
 			delete_transient( 'drtalks_sync_error' );
 			$slugs = json_decode( get_option( 'drtalks_expert_slugs', '[]' ), true );
 			if ( is_array( $slugs ) ) {
