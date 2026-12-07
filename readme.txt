@@ -123,7 +123,7 @@ Deleting the plugin from Plugins → Installed Plugins removes the plugin's file
 == Changelog ==
 
 = 1.2.0 =
-* [CHANGELOG FOR 1.2.0]
+* Initial release on WordPress.org.
 
 == Credits ==
 
