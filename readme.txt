@@ -92,8 +92,8 @@ For videos with captions, a background job downloads the video's `.vtt` caption 
 
 Videos are shown in an iframe loaded from the embed URL supplied by the DrTalks API, or `https://drtalks.com/embed/videos/{video-slug}` if none is stored. The iframe is loaded by the visitor's browser when a visitor views a page that contains a video (single video page, shortcode, or block). Loading it sends the visitor's IP address, browser user agent, and the referring page to DrTalks, as with any embedded content. The embedded player page is served by DrTalks and currently also loads DrTalks' own analytics, marketing, and monitoring tools inside the iframe: Google Tag Manager and Google Analytics, Meta Pixel, PostHog, ActiveCampaign, Everflow, Sentry (error monitoring, including session replay), and the DrTalks chat widget. These may set cookies or similar identifiers in the visitor's browser and are covered by the DrTalks privacy policy linked below. If your site uses a cookie consent tool, consider how it should treat embedded DrTalks videos. Video thumbnails and expert photos are likewise loaded by the visitor's browser from the image URLs supplied by the DrTalks API.
 
-DrTalks terms of service: [DRTALKS TERMS URL]
-DrTalks privacy policy: [DRTALKS PRIVACY URL]
+DrTalks terms of service: https://drtalks.com/terms-of-service
+DrTalks privacy policy: https://drtalks.com/privacy-policy
 
 == Installation ==
 
