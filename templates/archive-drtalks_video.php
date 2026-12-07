@@ -23,7 +23,7 @@ wp_localize_script( 'drtalks-archive', 'drtalksArchive', [
 get_header();
 
 global $wp_query;
-$total = (int) $wp_query->found_posts;
+$drtalks_total = (int) $wp_query->found_posts;
 ?>
 
 <div class="drtalks-archive-inner">
@@ -31,8 +31,8 @@ $total = (int) $wp_query->found_posts;
 	<!-- Page header -->
 	<div class="drtalks-archive-header">
 		<h1 class="drtalks-archive-title"><?php echo esc_html( get_option( 'drtalks_archive_heading', 'Videos Archive' ) ); ?></h1>
-		<?php if ( $total > 0 ) : ?>
-		<span class="drtalks-archive-count"><?php echo esc_html( $total ); ?> video<?php echo $total !== 1 ? 's' : ''; ?></span>
+		<?php if ( $drtalks_total > 0 ) : ?>
+		<span class="drtalks-archive-count"><?php echo esc_html( $drtalks_total ); ?> video<?php echo $drtalks_total !== 1 ? 's' : ''; ?></span>
 		<?php endif; ?>
 	</div>
 
@@ -69,7 +69,7 @@ $total = (int) $wp_query->found_posts;
 		<?php if ( have_posts() ) : ?>
 		<div class="drtalks-video-grid">
 			<?php while ( have_posts() ) : the_post(); ?>
-				<?php echo drtalks_render_archive_card( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php echo drtalks_render_archive_card( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- content-archive-card.php escapes every value. ?>
 			<?php endwhile; ?>
 		</div>
 		<nav class="drtalks-pagination">

@@ -11,7 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $drtalks_archive_enabled = (bool) get_option( 'drtalks_archive_enabled', true );
-$drtalks_section_hidden  = $drtalks_archive_enabled ? '' : ' style="display:none;"';
 ?>
 <div class="wrap drtalks-admin-wrap">
 	<h1 class="drtalks-admin-title">
@@ -59,7 +58,7 @@ $drtalks_section_hidden  = $drtalks_archive_enabled ? '' : ' style="display:none
 			<p class="description" style="margin:4px 0 0 0;">The public video archive page is on by default. Check this to turn it off — individual videos can still be embedded via shortcode or block.</p>
 		</div>
 
-		<div id="drtalks-archive-settings" class="drtalks-archive-settings"<?php echo $drtalks_section_hidden; ?>>
+		<div id="drtalks-archive-settings" class="drtalks-archive-settings"<?php echo $drtalks_archive_enabled ? '' : ' style="display:none;"'; ?>>
 			<div class="drtalks-slug-row">
 				<label for="drtalks-archive-slug"><strong>Archive URL slug</strong></label>
 				<div class="drtalks-slug-input-wrap">
@@ -79,7 +78,7 @@ $drtalks_section_hidden  = $drtalks_archive_enabled ? '' : ' style="display:none
 			</div>
 		</div>
 
-		<div id="drtalks-archive-grid-settings" class="drtalks-archive-settings"<?php echo $drtalks_section_hidden; ?> style="margin-top:16px;display:flex;gap:32px;flex-wrap:wrap;">
+		<div id="drtalks-archive-grid-settings" class="drtalks-archive-settings"<?php echo $drtalks_archive_enabled ? '' : ' style="display:none;"'; ?> style="margin-top:16px;display:flex;gap:32px;flex-wrap:wrap;">
 			<div>
 				<label for="drtalks-videos-per-page"><strong>Videos per page</strong></label>
 				<div style="margin-top:6px;">
@@ -96,7 +95,7 @@ $drtalks_section_hidden  = $drtalks_archive_enabled ? '' : ' style="display:none
 			</div>
 		</div>
 
-		<div id="drtalks-template-style-section" class="drtalks-template-style-section"<?php echo $drtalks_section_hidden; ?>>
+		<div id="drtalks-template-style-section" class="drtalks-template-style-section"<?php echo $drtalks_archive_enabled ? '' : ' style="display:none;"'; ?>>
 			<h3>Single Video Page Layout</h3>
 			<p class="description">Choose how individual video pages look when a visitor clicks through to a video.</p>
 
@@ -161,7 +160,7 @@ $drtalks_section_hidden  = $drtalks_archive_enabled ? '' : ' style="display:none
 
 	</div><!-- #drtalks-section-archive -->
 
-	<div id="drtalks-archive-content"<?php echo $drtalks_section_hidden; ?>>
+	<div id="drtalks-archive-content"<?php echo $drtalks_archive_enabled ? '' : ' style="display:none;"'; ?>>
 
 	<hr class="drtalks-section-divider">
 

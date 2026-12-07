@@ -1,14 +1,14 @@
 <?php
 /**
  * Plugin Name:  DrTalks Videos
- * Plugin URI:   https://github.com/drtalks/drtalks-videos-plugin
  * Description:  Sync and embed DrTalks expert videos on any WordPress site.
  * Version:      1.2.0
  * Author:       DrTalks
  * Author URI:   https://drtalks.com
  * License:      GPL-2.0-or-later
+ * License URI:  https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:  drtalks-videos
- * Requires at least: 6.4
+ * Requires at least: 6.5
  * Requires PHP: 8.0
  *
  * @package DrTalksVideos
@@ -50,7 +50,8 @@ require_once DRTALKS_VIDEOS_DIR . 'includes/class-divi-compat.php';
 
 register_activation_hook( __FILE__, 'drtalks_videos_activate' );
 register_deactivation_hook( __FILE__, 'drtalks_videos_deactivate' );
-register_uninstall_hook( __FILE__, 'drtalks_videos_uninstall' );
+// No uninstall cleanup by design: video posts and settings stay in the database
+// so reinstalling the plugin picks them up again. uninstall.php is a guard only.
 
 function drtalks_videos_activate(): void {
 	DrTalks_Post_Type::register();
@@ -65,38 +66,6 @@ function drtalks_videos_deactivate(): void {
 		DrTalks_Scheduler::unschedule_recurring();
 	}
 	flush_rewrite_rules( false );
-}
-
-function drtalks_videos_uninstall(): void {
-	// Delete all drtalks_video CPT posts and their meta.
-	$posts = get_posts( [
-		'post_type'      => 'drtalks_video',
-		'post_status'    => 'any',
-		'posts_per_page' => -1,
-		'fields'         => 'ids',
-	] );
-	foreach ( $posts as $post_id ) {
-		wp_delete_post( $post_id, true );
-	}
-
-	// Delete all transcript transients.
-	global $wpdb;
-	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_drtalks_transcript_%'" );
-	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_timeout_drtalks_transcript_%'" );
-
-	// Delete plugin options.
-	delete_option( 'drtalks_archive_slug' );
-	delete_option( 'drtalks_archive_heading' );
-	delete_option( 'drtalks_show_watch_button' );
-	delete_option( 'drtalks_archive_enabled' );
-	delete_option( 'drtalks_selected_videos' );
-	delete_option( 'drtalks_expert_slugs' );
-	delete_option( 'drtalks_experts_meta' );
-	delete_option( 'drtalks_hidden_videos' );
-	delete_option( 'drtalks_sync_schedule' );
-	delete_option( 'drtalks_video_template_style' );
-	// Legacy option from pre-rework single-expert design.
-	delete_option( 'drtalks_expert_slug' );
 }
 
 // Boot all classes.
@@ -126,7 +95,7 @@ add_action( 'admin_notices', function () {
 		printf(
 			'<div class="notice notice-warning is-dismissible"><p><strong>DrTalks sync failed:</strong> %s <a href="%s">Retry Now</a></p></div>',
 			esc_html( $error ),
-			esc_url( admin_url( 'admin.php?page=drtalks-videos&drtalks_retry=1' ) )
+			esc_url( wp_nonce_url( admin_url( 'admin.php?page=drtalks-videos&drtalks_retry=1' ), 'drtalks_retry_sync' ) )
 		);
 	}
 } );

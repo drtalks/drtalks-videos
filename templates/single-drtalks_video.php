@@ -16,7 +16,7 @@ get_header();
 
 while ( have_posts() ) :
 	the_post();
-	echo drtalks_render_single_video_content( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput
+	echo drtalks_render_single_video_content( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the content-single-* templates escape every value.
 endwhile;
 
 get_footer();
