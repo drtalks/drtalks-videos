@@ -85,6 +85,8 @@ Changes save as you make them. With the video page off, videos can still be plac
 
 Short answers for site owners, a link to the built-in developer docs, and the support address.
 
+**Remove everything**, at the bottom, deletes all of the plugin's data from the site after a confirmation: every `drtalks_video` post (any status) with its meta, the health area, condition and symptom terms, every plugin option, cached transients, queued Action Scheduler jobs in the `drtalks` group, and the debug log. It runs in small steps so large sites don't time out: settings are cleared in the first request, then videos go 25 per request, then terms 100 per request. An interrupted run can be started again. The plugin stays active and returns to the first-run screen. Shortcodes and blocks already placed in pages are left alone and render nothing. The option list lives in `DrTalks_Admin_Api::option_names()`. Add new options there.
+
 On Divi sites, a one-time notice after activation asks the owner to clear Divi's saved styles so video pages look right.
 
 ---
@@ -426,4 +428,4 @@ Deleting the plugin from `Plugins → Installed Plugins` removes the plugin's fi
 - All DrTalks video posts on your site
 - All plugin settings (archive on/off, expert list, hidden videos, etc.)
 
-To remove videos from your site, remove them (and any experts) on the DrTalks Videos admin page before deleting the plugin. Deactivating also leaves your data intact.
+To remove the data, open `DrTalks Videos → Help` and click **Remove everything** before deleting the plugin. Deactivating also leaves your data intact.

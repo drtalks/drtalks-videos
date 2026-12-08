@@ -180,6 +180,16 @@ class DrTalks_Admin_Page {
 				'perPage'          => __( '%d videos per page.', 'drtalks-videos' ),
 				'defaultHeading'   => __( 'Videos Archive', 'drtalks-videos' ),
 				'buttonNeedsBoth'  => __( 'Enter the button text and a link that starts with https://.', 'drtalks-videos' ),
+				'wipeTitle'        => __( 'Remove everything?', 'drtalks-videos' ),
+				/* translators: %d: number of videos. */
+				'wipeBody'         => __( 'This deletes all %d videos and their pages from your site, disconnects your experts and clears every setting. Blocks and shortcodes you placed will show nothing. This can\'t be undone.', 'drtalks-videos' ),
+				'wipeBodyNone'     => __( 'This disconnects your experts and clears every setting. This can\'t be undone.', 'drtalks-videos' ),
+				'wipeYes'          => __( 'Remove everything', 'drtalks-videos' ),
+				'wipeNo'           => __( 'Keep everything', 'drtalks-videos' ),
+				/* translators: %d: number of videos still to remove. */
+				'wipeProgress'     => __( 'Removing videos. %d left.', 'drtalks-videos' ),
+				'wipeFinishing'    => __( 'Finishing up.', 'drtalks-videos' ),
+				'wipeFailed'       => __( 'This stopped before it finished. Your settings are cleared, but some videos may still be in your database. Click Remove everything again to finish.', 'drtalks-videos' ),
 			],
 		];
 
@@ -202,6 +212,9 @@ class DrTalks_Admin_Page {
 		}
 		if ( $screen === 'appearance' ) {
 			$data['defaultAccent'] = DRTALKS_VIDEOS_DEFAULT_ACCENT;
+		}
+		if ( $screen === 'help' ) {
+			$data['videoCount'] = DrTalks_Admin_Api::video_post_count();
 		}
 
 		wp_localize_script( 'drtalks-admin-app', 'drtalksApp', $data );

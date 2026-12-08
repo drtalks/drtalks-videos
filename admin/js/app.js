@@ -106,6 +106,31 @@
 		};
 	}
 
+	/**
+	 * Placeholder rows that pulse while a search runs, shaped like the results
+	 * that replace them. 'kind' is 'expert' or 'video'. Screen readers get the
+	 * word "Searching" instead. Does nothing if the rows are already showing,
+	 * so the animation doesn't restart on every keystroke.
+	 */
+	function showSearching( box, kind ) {
+		if ( $( '.drtv-result--loading', box ) ) {
+			return;
+		}
+		box.textContent = '';
+		box.appendChild( el( 'p', 'screen-reader-text', t.searching ) );
+		for ( var i = 0; i < 3; i++ ) {
+			var row = el( 'div', 'drtv-result drtv-result--loading' );
+			row.setAttribute( 'aria-hidden', 'true' );
+			row.appendChild( el( 'span', 'drtv-bone ' + ( kind === 'video' ? 'drtv-bone--thumb' : 'drtv-bone--avatar' ) ) );
+			var lines = el( 'div', 'drtv-grow' );
+			lines.appendChild( el( 'span', 'drtv-bone drtv-bone--line' ) );
+			lines.appendChild( el( 'span', 'drtv-bone drtv-bone--line' ) );
+			row.appendChild( lines );
+			row.appendChild( el( 'span', 'drtv-bone drtv-bone--btn' ) );
+			box.appendChild( row );
+		}
+	}
+
 	// --- Confirmation dialog -------------------------------------------------
 
 	function confirmDialog( title, body, yes, no, danger ) {
@@ -243,8 +268,45 @@
 			openGridShortcode( button );
 		} else if ( action === 'close-shortcode' ) {
 			closeShortcode();
+		} else if ( action === 'wipe' ) {
+			confirmDialog( t.wipeTitle, app.videoCount ? fmt( t.wipeBody, app.videoCount ) : t.wipeBodyNone, t.wipeYes, t.wipeNo ).then( function ( yes ) {
+				if ( yes ) {
+					wipeEverything( button );
+				}
+			} );
 		}
 	} );
+
+	// --- Help: remove everything ----------------------------------------------
+
+	/** Videos are deleted in batches: keep asking until the server says it is done. */
+	function wipeEverything( button ) {
+		var status = $( '#drtv-wipe-status' );
+		var restore = busy( button );
+		var say = function ( text, failed ) {
+			if ( status ) {
+				status.textContent = text;
+				status.className = failed ? 'drtv-err' : 'drtv-cap';
+				status.hidden = false;
+			}
+		};
+		var step = function () {
+			post( 'drtalks_delete_all_data', {} ).then( function ( res ) {
+				if ( ! res.success || ! res.data ) {
+					restore();
+					say( res.data && res.data.message ? res.data.message : t.wipeFailed, true );
+					return;
+				}
+				if ( res.data.done ) {
+					window.location.href = app.videosUrl;
+					return;
+				}
+				say( res.data.remaining ? fmt( t.wipeProgress, res.data.remaining ) : t.wipeFinishing, false );
+				step();
+			} );
+		};
+		step();
+	}
 
 	// --- Videos: wait for a running check to finish ---------------------------
 
@@ -423,14 +485,24 @@
 		var videoResults = $( '#drtv-add-video-results' );
 		var videoRun = 0;
 
+		// Show the placeholder rows on the first keystroke, before the short
+		// wait that keeps the search from firing on every letter. Bumping the
+		// counter drops the answer to an earlier search that is still on its way.
+		videoSearch.addEventListener( 'input', function () {
+			videoRun++;
+			if ( videoSearch.value.trim().length < 2 ) {
+				videoResults.textContent = '';
+			} else {
+				showSearching( videoResults, 'video' );
+			}
+		} );
+
 		videoSearch.addEventListener( 'input', debounce( function () {
 			var q = videoSearch.value.trim();
 			var run = ++videoRun;
-			videoResults.textContent = '';
 			if ( q.length < 2 ) {
 				return;
 			}
-			videoResults.appendChild( el( 'p', 'drtv-cap', t.searching ) );
 			post( 'drtalks_search_videos', { q: q, per_page: 10 } ).then( function ( res ) {
 				if ( run !== videoRun ) {
 					return;
@@ -763,6 +835,10 @@
 		};
 
 		var renderResults = function () {
+			// Nothing to redraw: the box holds a message or the searching rows.
+			if ( ! lastResults.length ) {
+				return;
+			}
 			results.textContent = '';
 			var full = picks.length >= max;
 			lastResults.forEach( function ( x ) {
@@ -801,15 +877,25 @@
 			results.appendChild( row );
 		};
 
+		// Show the placeholder rows on the first keystroke, before the short
+		// wait that keeps the search from firing on every letter. Bumping the
+		// counter drops the answer to an earlier search that is still on its way.
+		expertSearch.addEventListener( 'input', function () {
+			expertRun++;
+			lastResults = [];
+			if ( expertSearch.value.trim().length < 2 ) {
+				results.textContent = '';
+			} else {
+				showSearching( results, 'expert' );
+			}
+		} );
+
 		expertSearch.addEventListener( 'input', debounce( function () {
 			var q = expertSearch.value.trim();
 			var run = ++expertRun;
-			lastResults = [];
 			if ( q.length < 2 ) {
-				results.textContent = '';
 				return;
 			}
-			message( t.searching );
 			post( 'drtalks_search_experts', { q: q, per_page: 8 } ).then( function ( res ) {
 				if ( run !== expertRun ) {
 					return;

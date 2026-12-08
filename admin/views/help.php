@@ -120,4 +120,14 @@ $drtv_faq = [
 			<?php esc_html_e( 'Tell us your site address and what you see.', 'drtalks-videos' ); ?>
 		</p>
 	</section>
+
+	<section class="drtv-card drtv-card--flat drtv-row drtv-row--between">
+		<div class="drtv-grow">
+			<p class="drtv-strong"><?php esc_html_e( 'Remove everything', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap"><?php esc_html_e( 'Deletes every DrTalks video from this site, disconnects your experts and clears your settings. Use it to start over, or before you delete the plugin for good. Your videos on DrTalks are not touched.', 'drtalks-videos' ); ?></p>
+			<p class="drtv-cap" id="drtv-wipe-status" role="status" hidden></p>
+		</div>
+		<button type="button" class="drtv-btn" data-drtv="wipe" aria-haspopup="dialog"><?php esc_html_e( 'Remove everything', 'drtalks-videos' ); ?></button>
+	</section>
 </div>
+<?php require DRTALKS_VIDEOS_DIR . 'admin/views/partial-confirm.php'; ?>

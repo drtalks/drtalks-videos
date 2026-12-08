@@ -23,6 +23,7 @@ class DrTalks_Admin_Api {
 		add_action( 'wp_ajax_drtalks_save_appearance', [ __CLASS__, 'save_appearance' ] );
 		add_action( 'wp_ajax_drtalks_list_videos',     [ __CLASS__, 'list_videos' ] );
 		add_action( 'wp_ajax_drtalks_save_video_button', [ __CLASS__, 'save_video_button' ] );
+		add_action( 'wp_ajax_drtalks_delete_all_data', [ __CLASS__, 'delete_all_data' ] );
 	}
 
 	private static function verify(): void {
@@ -365,5 +366,180 @@ class DrTalks_Admin_Api {
 			'per_page'    => $per_row * $rows,
 			'accent'      => drtalks_accent_color(),
 		] );
+	}
+
+	// --- Help: remove everything ---------------------------------------------
+
+	/** Video posts deleted per request, so a site with many videos never times out. */
+	const DELETE_BATCH = 25;
+
+	/**
+	 * Every option the plugin stores. Listed by name on purpose: a "drtalks_"
+	 * prefix match could also catch settings that belong to another plugin.
+	 * When you add an option to the plugin, add it here too.
+	 *
+	 * @return string[]
+	 */
+	private static function option_names(): array {
+		return [
+			'drtalks_accent_color',
+			'drtalks_archive_enabled',
+			'drtalks_archive_heading',
+			'drtalks_archive_slug',
+			'drtalks_cta_text',
+			'drtalks_cta_url',
+			'drtalks_description_mode',
+			'drtalks_expert_slugs',
+			'drtalks_experts_meta',
+			'drtalks_hidden_videos',
+			'drtalks_include_guests',
+			'drtalks_last_sync_completed_at',
+			'drtalks_last_sync_started_at',
+			'drtalks_selected_videos',
+			'drtalks_setup_done',
+			'drtalks_show_watch_button',
+			'drtalks_sync_schedule',
+			'drtalks_video_order',
+			'drtalks_video_template_style',
+			'drtalks_videos_db_version',
+			'drtalks_videos_per_page',
+			'drtalks_videos_per_row',
+			DrTalks_Check::STATE_OPTION,
+			DrTalks_Check::NOTICE_OPTION,
+			DrTalks_Check::FORCE_OPTION,
+			DrTalks_Touchpoints::CONNECT_OPTION,
+			DrTalks_Touchpoints::DIVI_OPTION,
+		];
+	}
+
+	/** How many video posts this site holds, in any status (drafts and trash included). */
+	public static function video_post_count(): int {
+		$query = new WP_Query( [
+			'post_type'      => 'drtalks_video',
+			'post_status'    => array_keys( get_post_stati() ),
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+		] );
+		return (int) $query->found_posts;
+	}
+
+	/** Filter terms deleted per request. */
+	const DELETE_TERM_BATCH = 100;
+
+	/**
+	 * Remove everything the plugin has stored on this site: settings, video
+	 * posts, filter terms, cached data, queued background jobs and the debug
+	 * log. The plugin stays active and goes back to its first-run screen.
+	 * Nothing on DrTalks.com is touched.
+	 *
+	 * Runs in small steps. The Help screen keeps calling until 'done' is true.
+	 * Settings go first, in the very first call, so a run that is cut short has
+	 * still cleared them. Every call is safe to repeat, so an interrupted run
+	 * picks up where it left off.
+	 */
+	public static function delete_all_data(): void {
+		self::verify();
+
+		// Deleting posts runs other plugins' hooks. Anything one of them prints
+		// would break the JSON reply and strand the run halfway, so hold output
+		// back and drop it before replying.
+		ob_start();
+
+		// 1. Cancel queued jobs, then clear every setting. With nothing connected,
+		// a job that is already running finds nothing to add back.
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			$hooks = [
+				DrTalks_Scheduler::HOOK_SYNC_ALL,
+				DrTalks_Scheduler::HOOK_SYNC_EXPERT,
+				DrTalks_Scheduler::HOOK_FETCH_TRANSCRIPT,
+				DrTalks_Scheduler::HOOK_FETCH_CUES,
+				DrTalks_Scheduler::HOOK_CLEANUP_ORPHANS,
+				DrTalks_Scheduler::HOOK_CHECK_SINGLES,
+			];
+			foreach ( $hooks as $hook ) {
+				as_unschedule_all_actions( $hook, [], DrTalks_Scheduler::GROUP );
+			}
+		}
+		foreach ( DrTalks_Admin_Page::expert_slugs() as $expert_slug ) {
+			delete_transient( 'drtalks_expert_meta_' . $expert_slug );
+			delete_transient( 'drtalks_sync_status_' . $expert_slug );
+		}
+		foreach ( self::option_names() as $name ) {
+			delete_option( $name );
+		}
+		delete_transient( 'drtalks_sync_error' );
+		delete_transient( DrTalks_Touchpoints::REDIRECT_TRANSIENT );
+		foreach ( [ DrTalks_Debug::log_path(), DrTalks_Debug::log_path() . '.1' ] as $log_file ) {
+			if ( file_exists( $log_file ) ) {
+				wp_delete_file( $log_file );
+			}
+		}
+
+		// 2. Delete one batch of video posts. Their meta and term links go with them.
+		$ids = get_posts( [
+			'post_type'      => 'drtalks_video',
+			'post_status'    => array_keys( get_post_stati() ),
+			'posts_per_page' => self::DELETE_BATCH,
+			'fields'         => 'ids',
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
+		] );
+		$deleted = 0;
+		foreach ( $ids as $post_id ) {
+			$slug = (string) get_post_meta( $post_id, '_drtalks_video_slug', true );
+			if ( $slug !== '' ) {
+				delete_transient( 'drtalks_transcript_' . sanitize_key( $slug ) );
+			}
+			if ( wp_delete_post( $post_id, true ) ) {
+				$deleted++;
+			}
+		}
+		if ( $ids && ! $deleted ) {
+			// Nothing could be deleted, so asking again would loop forever.
+			ob_end_clean();
+			wp_send_json_error( [
+				'message' => __( 'Your settings are cleared, but your site would not let the plugin delete its videos. They are still in your database.', 'drtalks-videos' ),
+			] );
+		}
+
+		$remaining = self::video_post_count();
+		if ( $remaining > 0 ) {
+			ob_end_clean();
+			wp_send_json_success( [ 'done' => false, 'remaining' => $remaining ] );
+		}
+
+		// 3. No videos left: delete the filter terms, one batch per call.
+		$budget = self::DELETE_TERM_BATCH;
+		foreach ( DrTalks_Post_Type::TERM_GROUPS as $info ) {
+			if ( $budget < 1 ) {
+				break;
+			}
+			$term_ids = get_terms( [
+				'taxonomy'   => $info['taxonomy'],
+				'hide_empty' => false,
+				'fields'     => 'ids',
+				'number'     => $budget,
+			] );
+			if ( ! is_array( $term_ids ) ) {
+				continue;
+			}
+			foreach ( $term_ids as $term_id ) {
+				if ( wp_delete_term( (int) $term_id, $info['taxonomy'] ) === true ) {
+					$budget--;
+				}
+			}
+		}
+		if ( $budget < 1 ) {
+			// A full batch went, so there may be more. The next call checks.
+			ob_end_clean();
+			wp_send_json_success( [ 'done' => false, 'remaining' => 0 ] );
+		}
+
+		// The video page address went back to its default with the settings.
+		// WordPress rebuilds its link rules on the next page load.
+		delete_option( 'rewrite_rules' );
+
+		ob_end_clean();
+		wp_send_json_success( [ 'done' => true, 'remaining' => 0 ] );
 	}
 }
