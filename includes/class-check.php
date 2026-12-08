@@ -255,11 +255,45 @@ class DrTalks_Check {
 
 		if ( $has_more ) {
 			self::set_state( $expert_slug, $state );
+			self::publish_progress( $expert_slug, $state );
 		} else {
 			self::finish( $expert_slug, $state, null );
 		}
 
 		return [ 'processed' => $processed, 'has_more' => $has_more, 'error' => null ];
+	}
+
+	/**
+	 * Part-way through a check: add what this run has seen so far to the
+	 * expert's list, so videos show on the site and in the admin as they
+	 * arrive instead of all at once when the last batch is done.
+	 *
+	 * Only ever adds. Removals wait for finish(), once the whole list was read.
+	 */
+	private static function publish_progress( string $expert_slug, array $state ): void {
+		// Disconnected while the check was running: leave nothing behind.
+		if ( ! in_array( $expert_slug, DrTalks_Admin_Page::expert_slugs(), true ) ) {
+			return;
+		}
+
+		$meta_all = json_decode( get_option( 'drtalks_experts_meta', '{}' ), true );
+		if ( ! is_array( $meta_all ) ) {
+			$meta_all = [];
+		}
+		$meta       = is_array( $meta_all[ $expert_slug ] ?? null ) ? $meta_all[ $expert_slug ] : [];
+		$old_videos = is_array( $meta['video_slugs'] ?? null ) ? $meta['video_slugs'] : [];
+		$old_guests = is_array( $meta['guest_slugs'] ?? null ) ? $meta['guest_slugs'] : [];
+
+		$videos = array_values( array_unique( array_merge( $old_videos, $state['seen'] ?? [] ) ) );
+		$guests = array_values( array_unique( array_merge( $old_guests, $state['guests'] ?? [] ) ) );
+		if ( count( $videos ) === count( $old_videos ) && count( $guests ) === count( $old_guests ) ) {
+			return;
+		}
+
+		$meta['video_slugs']      = $videos;
+		$meta['guest_slugs']      = $guests;
+		$meta_all[ $expert_slug ] = $meta;
+		update_option( 'drtalks_experts_meta', wp_json_encode( $meta_all ), false );
 	}
 
 	/**

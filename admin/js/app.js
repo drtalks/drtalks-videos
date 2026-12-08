@@ -313,9 +313,18 @@
 	if ( app.screen === 'videos' && app.running ) {
 		var poll = setInterval( function () {
 			post( 'drtalks_global_sync_status', {} ).then( function ( res ) {
-				if ( res.success && res.data && res.data.state !== 'running' ) {
+				if ( ! res.success || ! res.data ) {
+					return;
+				}
+				if ( res.data.state !== 'running' ) {
 					clearInterval( poll );
 					window.location.reload();
+					return;
+				}
+				// Still adding: show the videos that have arrived so far. Left alone
+				// on later pages, so the list doesn't jump while someone is reading it.
+				if ( typeof loadList === 'function' && ! /[?&]paged=/.test( window.location.search ) ) {
+					loadList( 1, false, true );
 				}
 			} );
 		}, 6000 );
@@ -330,14 +339,16 @@
 		var listExpert = $( '#drtv-expert-filter' );
 		var listRun = 0;
 
-		var loadList = function ( page, moveFocus ) {
+		var loadList = function ( page, moveFocus, quiet ) {
 			var run = ++listRun;
 			var query = {
 				expert: listExpert ? listExpert.value : '',
 				s: listSearch ? listSearch.value.trim() : '',
 				paged: page || 1,
 			};
-			list.classList.add( 'is-loading' );
+			if ( ! quiet ) {
+				list.classList.add( 'is-loading' );
+			}
 			post( 'drtalks_list_videos', query ).then( function ( res ) {
 				if ( run !== listRun ) {
 					return;

@@ -469,11 +469,7 @@ class DrTalks_Admin_Api {
 		}
 		delete_transient( 'drtalks_sync_error' );
 		delete_transient( DrTalks_Touchpoints::REDIRECT_TRANSIENT );
-		foreach ( [ DrTalks_Debug::log_path(), DrTalks_Debug::log_path() . '.1' ] as $log_file ) {
-			if ( file_exists( $log_file ) ) {
-				wp_delete_file( $log_file );
-			}
-		}
+		DrTalks_Debug::delete_logs();
 
 		// 2. Delete one batch of video posts. Their meta and term links go with them.
 		$ids = get_posts( [

@@ -1,10 +1,10 @@
 === DrTalks Videos ===
 Contributors: drtalkstech
 Tags: video, embed, shortcode, block, transcript
-Requires at least: 6.5
+Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,6 +190,12 @@ Deleting the plugin removes its files only. Your video posts and settings stay i
 
 == Changelog ==
 
+= 1.3.1 =
+* Changed: while a newly connected profile is syncing, its videos show on your site and on the Videos screen as they arrive, instead of all at once at the end.
+* Changed: the DrTalks Videos menu now sits below Settings, with other plugins.
+* Changed: updated the bundled Action Scheduler library to 4.2.0. The plugin now needs WordPress 6.9 or newer.
+* Changed: the optional debug log moved to a protected folder in your uploads directory. The old log file in wp-content is removed when you update.
+
 = 1.3.0 =
 * New: admin screens for Videos, Appearance and Help replace the single settings page. New installs start on Connect Your DrTalks Profile.
 * New: Settings and Help links on the Plugins screen, a reminder to connect your profile, and a one-time note for Divi sites.
@@ -221,9 +227,12 @@ Deleting the plugin removes its files only. Your video posts and settings stay i
 
 == Upgrade Notice ==
 
+= 1.3.1 =
+Needs WordPress 6.9 or newer. Videos from a newly connected profile now show on your site as they sync.
+
 = 1.3.0 =
 New admin screens, a redesigned video page, and one daily check in place of the sync schedule. After updating, your site downloads its videos again once, in the background.
 
 == Credits ==
 
-This plugin bundles [Action Scheduler](https://actionscheduler.org/) 3.9.3 by Automattic (in `libraries/action-scheduler/`), licensed under the GNU General Public License v3.0 (GPL-3.0). It runs the plugin's background sync and transcript jobs.
+This plugin bundles [Action Scheduler](https://actionscheduler.org/) 4.2.0 by Automattic (in `libraries/action-scheduler/`), licensed under the GNU General Public License v3.0 (GPL-3.0). It runs the plugin's background sync and transcript jobs.

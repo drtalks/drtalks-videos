@@ -52,7 +52,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<h2 id="requirements">Requirements</h2>
 			<ul>
-				<li>WordPress 6.5+</li>
+				<li>WordPress 6.9+</li>
 				<li>PHP 8.0+</li>
 				<li>A WordPress permalink structure other than <strong>Plain</strong> (<a href="<?php echo esc_url( admin_url( 'options-permalink.php' ) ); ?>">Settings → Permalinks</a>). Individual video pages return 404s on Plain.</li>
 			</ul>

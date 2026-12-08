@@ -5,7 +5,8 @@
  * Enabled by adding to wp-config.php:
  *   define( 'DRTALKS_DEBUG', true );
  *
- * Logs are written to wp-content/drtalks-debug.log.
+ * Logs are written to a protected folder in the uploads directory
+ * (uploads/drtalks-videos/), in a file whose name is unique to each site.
  * The admin debug tab is always visible at DrTalks Videos → Debug.
  *
  * @package DrTalksVideos
@@ -17,7 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class DrTalks_Debug {
 
-	const LOG_FILE = 'drtalks-debug.log';
+	/** Folder inside the uploads directory that holds the log. */
+	const LOG_DIR = 'drtalks-videos';
+	/** Option holding the random part of the log file name. */
+	const TOKEN_OPTION = 'drtalks_debug_log_token';
+	/** Where versions before 1.3.1 wrote the log, inside wp-content. Only used to clean it up. */
+	const LEGACY_LOG_FILE = 'drtalks-debug.log';
 	const MAX_LOG_BYTES = 512000; // 500 KB — rotate when exceeded.
 
 	// -------------------------------------------------------------------------
@@ -43,7 +49,10 @@ class DrTalks_Debug {
 			return;
 		}
 
-		$path = self::log_path();
+		$path = self::log_path( true );
+		if ( $path === '' ) {
+			return;
+		}
 		self::maybe_rotate( $path );
 
 		$line = sprintf(
@@ -176,8 +185,8 @@ class DrTalks_Debug {
 			echo '<div class="notice notice-success"><p>Orphan cleanup scheduled. Orphaned posts will be permanently deleted shortly via Action Scheduler.</p></div>';
 		}
 
-		$log_path    = self::log_path();
-		$log_exists  = file_exists( $log_path );
+		$log_path    = self::log_path( self::enabled() );
+		$log_exists  = $log_path !== '' && file_exists( $log_path );
 		$log_size    = $log_exists ? size_format( filesize( $log_path ) ) : '—';
 		$log_content = '';
 		if ( $log_exists ) {
@@ -478,21 +487,122 @@ class DrTalks_Debug {
 	// Helpers
 	// -------------------------------------------------------------------------
 
-	public static function log_path(): string {
-		return WP_CONTENT_DIR . '/' . self::LOG_FILE;
+	/**
+	 * The folder the log lives in: uploads/drtalks-videos. Empty when the
+	 * uploads directory can't be resolved.
+	 */
+	private static function log_dir(): string {
+		$uploads = wp_upload_dir( null, false );
+		if ( ! empty( $uploads['error'] ) || empty( $uploads['basedir'] ) ) {
+			return '';
+		}
+		return trailingslashit( $uploads['basedir'] ) . self::LOG_DIR;
+	}
+
+	/**
+	 * Full path of the log file, or '' when there isn't one.
+	 *
+	 * The file name carries a random token kept in the database, so the log
+	 * can't be found by guessing its address on servers that ignore .htaccess.
+	 *
+	 * @param bool $create Create the folder, its access rules and the token when missing.
+	 */
+	public static function log_path( bool $create = false ): string {
+		$dir = self::log_dir();
+		if ( $dir === '' ) {
+			return '';
+		}
+
+		$token = (string) get_option( self::TOKEN_OPTION, '' );
+		if ( $token === '' ) {
+			if ( ! $create ) {
+				return '';
+			}
+			$token = strtolower( wp_generate_password( 24, false, false ) );
+			update_option( self::TOKEN_OPTION, $token, false );
+		}
+
+		if ( $create && ! self::protect_dir( $dir ) ) {
+			return '';
+		}
+
+		return $dir . '/debug-' . $token . '.log';
+	}
+
+	/**
+	 * Create the log folder and block direct access to it.
+	 */
+	private static function protect_dir( string $dir ): bool {
+		static $ready = [];
+		if ( isset( $ready[ $dir ] ) ) {
+			return true;
+		}
+		if ( ! wp_mkdir_p( $dir ) ) {
+			return false;
+		}
+
+		$files = [
+			'.htaccess' => "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n",
+			'index.php' => "<?php\n// Silence is golden.\n",
+		];
+		foreach ( $files as $name => $contents ) {
+			if ( ! file_exists( $dir . '/' . $name ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- access rules for the plugin's own folder in uploads.
+				file_put_contents( $dir . '/' . $name, $contents );
+			}
+		}
+
+		$ready[ $dir ] = true;
+		return true;
+	}
+
+	/**
+	 * Remove the log left in wp-content by versions before 1.3.1.
+	 */
+	public static function delete_legacy_logs(): void {
+		$legacy = WP_CONTENT_DIR . '/' . self::LEGACY_LOG_FILE;
+		foreach ( [ $legacy, $legacy . '.1' ] as $file ) {
+			if ( is_file( $file ) ) {
+				wp_delete_file( $file );
+			}
+		}
+	}
+
+	/**
+	 * Remove every log file, the log folder and the file-name token.
+	 * Used by "Remove everything" on the Help screen.
+	 */
+	public static function delete_logs(): void {
+		self::delete_legacy_logs();
+
+		$dir = self::log_dir();
+		if ( $dir !== '' && is_dir( $dir ) ) {
+			$files   = (array) glob( $dir . '/debug-*.log*' );
+			$files[] = $dir . '/.htaccess';
+			$files[] = $dir . '/index.php';
+			foreach ( $files as $file ) {
+				if ( is_string( $file ) && is_file( $file ) ) {
+					wp_delete_file( $file );
+				}
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir, WordPress.PHP.NoSilencedErrors.Discouraged -- removes the plugin's own folder, and only if it is empty.
+			@rmdir( $dir );
+		}
+
+		delete_option( self::TOKEN_OPTION );
 	}
 
 	private static function maybe_rotate( string $path ): void {
 		if ( file_exists( $path ) && filesize( $path ) > self::MAX_LOG_BYTES ) {
 			$backup = $path . '.1';
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- rotating the plugin's own debug log inside wp-content.
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- rotating the plugin's own debug log inside its uploads folder.
 			rename( $path, $backup );
 		}
 	}
 
 	private static function clear_log(): void {
 		$path = self::log_path();
-		if ( file_exists( $path ) ) {
+		if ( $path !== '' && file_exists( $path ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- truncating the plugin's own debug log.
 			file_put_contents( $path, '' );
 		}

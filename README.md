@@ -8,7 +8,7 @@ Connect your DrTalks expert profile and your videos stay in sync on their own, o
 
 ## Requirements
 
-- WordPress 6.5+
+- WordPress 6.9+
 - PHP 8.0+
 - A WordPress permalink structure other than **Plain** (`Settings → Permalinks`). If it isn't set, the Videos screen says so and offers **Switch it for me**; individual video pages return 404s on Plain.
 

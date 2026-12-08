@@ -27,8 +27,7 @@ class DrTalks_Admin_Page {
 			'manage_options',
 			self::SLUG,
 			[ __CLASS__, 'render_videos' ],
-			'dashicons-video-alt3',
-			25
+			'dashicons-video-alt3'
 		);
 
 		// The first submenu replaces the auto-generated one, so the menu opens on Videos.

@@ -2,13 +2,13 @@
 /**
  * Plugin Name:  DrTalks Videos
  * Description:  Sync and embed DrTalks expert videos on any WordPress site.
- * Version:      1.3.0
+ * Version:      1.3.1
  * Author:       DrTalks
  * Author URI:   https://drtalks.com
  * License:      GPL-2.0-or-later
  * License URI:  https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:  drtalks-videos
- * Requires at least: 6.5
+ * Requires at least: 6.9
  * Requires PHP: 8.0
  *
  * @package DrTalksVideos
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DRTALKS_VIDEOS_VERSION', '1.3.0' );
+define( 'DRTALKS_VIDEOS_VERSION', '1.3.1' );
 define( 'DRTALKS_VIDEOS_FILE', __FILE__ );
 define( 'DRTALKS_VIDEOS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRTALKS_VIDEOS_URL', plugin_dir_url( __FILE__ ) );
@@ -27,7 +27,7 @@ define( 'DRTALKS_VIDEOS_URL', plugin_dir_url( __FILE__ ) );
 // Sites that connected more under an older version keep the ones they have.
 define( 'DRTALKS_VIDEOS_MAX_EXPERTS', 3 );
 // Bumped when stored data or schedules need a one-time upgrade (see drtalks_videos_maybe_upgrade()).
-define( 'DRTALKS_VIDEOS_DB_VERSION', 3 );
+define( 'DRTALKS_VIDEOS_DB_VERSION', 4 );
 
 if ( ! defined( 'DRTALKS_API_URL' ) ) {
 	define( 'DRTALKS_API_URL', 'https://account.drtalks.com/wp-json/drtalks/v1' );
@@ -56,6 +56,7 @@ require_once DRTALKS_VIDEOS_DIR . 'includes/class-shortcode.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-seo.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-divi-compat.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-touchpoints.php';
+require_once DRTALKS_VIDEOS_DIR . 'includes/class-rest.php';
 
 register_activation_hook( __FILE__, 'drtalks_videos_activate' );
 register_deactivation_hook( __FILE__, 'drtalks_videos_deactivate' );
@@ -100,6 +101,7 @@ DrTalks_Debug::init_admin();
 DrTalks_Scheduler::init();
 DrTalks_Divi_Compat::init();
 DrTalks_Touchpoints::init();
+DrTalks_Rest::init();
 
 // Ensure the Action Scheduler recurring action is always registered.
 add_action( 'init', [ 'DrTalks_Scheduler', 'ensure_recurring_scheduled' ], 20 );
@@ -117,21 +119,31 @@ add_action( 'init', [ 'DrTalks_Scheduler', 'ensure_recurring_scheduled' ], 20 );
  * Also: Video style became the default single-video layout. A site already
  * running the plugin that never picked a layout keeps Blog style, so its
  * pages don't change on update.
+ *
+ * DB version 4: the debug log moved from wp-content to a protected folder in
+ * uploads. The old file is removed. Nothing is re-downloaded for this step.
  */
 function drtalks_videos_maybe_upgrade(): void {
-	if ( (int) get_option( 'drtalks_videos_db_version', 1 ) >= DRTALKS_VIDEOS_DB_VERSION ) {
+	$from = (int) get_option( 'drtalks_videos_db_version', 1 );
+	if ( $from >= DRTALKS_VIDEOS_DB_VERSION ) {
 		return;
 	}
-	// A new install has nothing connected yet and takes the new default.
-	$existing_site = get_option( 'drtalks_setup_done' )
-		|| json_decode( (string) get_option( 'drtalks_expert_slugs', '[]' ), true )
-		|| json_decode( (string) get_option( 'drtalks_selected_videos', '[]' ), true );
-	if ( $existing_site && get_option( 'drtalks_video_template_style', null ) === null ) {
-		update_option( 'drtalks_video_template_style', 'theme' );
+
+	if ( $from < 3 ) {
+		// A new install has nothing connected yet and takes the new default.
+		$existing_site = get_option( 'drtalks_setup_done' )
+			|| json_decode( (string) get_option( 'drtalks_expert_slugs', '[]' ), true )
+			|| json_decode( (string) get_option( 'drtalks_selected_videos', '[]' ), true );
+		if ( $existing_site && get_option( 'drtalks_video_template_style', null ) === null ) {
+			update_option( 'drtalks_video_template_style', 'theme' );
+		}
+
+		update_option( DrTalks_Check::FORCE_OPTION, 1, false );
+		DrTalks_Scheduler::reschedule_recurring();
 	}
 
-	update_option( DrTalks_Check::FORCE_OPTION, 1, false );
-	DrTalks_Scheduler::reschedule_recurring();
+	DrTalks_Debug::delete_legacy_logs();
+
 	update_option( 'drtalks_videos_db_version', DRTALKS_VIDEOS_DB_VERSION, false );
 }
 // Priority 25: after Action Scheduler has loaded and the recurring action exists.
