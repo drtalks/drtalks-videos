@@ -230,7 +230,7 @@ class DrTalks_Admin_Api {
 		$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) );
 		$mode = sanitize_key( wp_unslash( $_POST['mode'] ?? 'main' ) );
 		$text = sanitize_text_field( wp_unslash( $_POST['text'] ?? '' ) );
-		$url  = esc_url_raw( trim( (string) wp_unslash( $_POST['url'] ?? '' ) ) );
+		$url  = esc_url_raw( trim( (string) wp_unslash( $_POST['url'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by esc_url_raw(); the trim() in between hides that from the scanner.
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$posts = $slug !== '' ? ( new DrTalks_Sync() )->find_posts( [ $slug ] ) : [];
@@ -305,9 +305,9 @@ class DrTalks_Admin_Api {
 		$style           = sanitize_key( wp_unslash( $_POST['template_style'] ?? 'video' ) );
 		$watch_button    = ! empty( $_POST['show_watch_button'] );
 		$confirmed       = ! empty( $_POST['confirm_slug'] );
-		$accent          = sanitize_hex_color( trim( (string) wp_unslash( $_POST['accent_color'] ?? '' ) ) );
+		$accent          = sanitize_hex_color( trim( (string) wp_unslash( $_POST['accent_color'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by sanitize_hex_color(); the trim() in between hides that from the scanner.
 		$cta_text        = sanitize_text_field( wp_unslash( $_POST['cta_text'] ?? '' ) );
-		$cta_url         = esc_url_raw( trim( (string) wp_unslash( $_POST['cta_url'] ?? '' ) ) );
+		$cta_url         = esc_url_raw( trim( (string) wp_unslash( $_POST['cta_url'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by esc_url_raw(); the trim() in between hides that from the scanner.
 		// Older copies of this screen's script don't send these three; leave them alone then.
 		$has_look        = isset( $_POST['accent_color'] );
 		$has_cta         = isset( $_POST['cta_text'], $_POST['cta_url'] );
