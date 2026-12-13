@@ -28,6 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<h1 class="drtalks-video-title"><?php echo esc_html( get_the_title( $post_id ) ); ?></h1>
 
+		<?php drtalks_render_byline( $m ); ?>
+
 		<?php if ( $m['embed_url'] ) : ?>
 			<?php drtalks_render_player( (string) $m['embed_url'], get_the_title( $post_id ) ); ?>
 		<?php elseif ( $m['thumbnail'] ) : ?>
@@ -46,9 +48,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<?php drtalks_render_media_panel( $m['chapters'], $m['cues'], $m['transcript'], $m['allowed_html'] ); ?>
 
-		<?php drtalks_render_expert_bio( $m ); ?>
+		<?php drtalks_render_expert_bio( $m, true ); ?>
 
-		<?php drtalks_render_guests( $m ); ?>
+		<?php drtalks_render_guests( $m, true ); ?>
 
 		<?php drtalks_render_more_videos( $post_id, 3 ); ?>
 

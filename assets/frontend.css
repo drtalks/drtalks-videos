@@ -167,6 +167,55 @@
     color: #5c6466;
 }
 
+/* Names line under the title: the expert, then "with" and the guests. Each
+   name jumps to that person's section further down the page. */
+.drtalks-video-byline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: #5c6466;
+}
+
+/* Blog style: the title's own bottom margin sits above this line */
+.drtalks-layout-theme .drtalks-video-byline {
+    margin: -14px 0 10px;
+}
+
+.drtalks-video-byline + .drtalks-video-meta-row {
+    margin-top: 0;
+}
+
+.drtalks-byline-photo {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.drtalks-byline-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--drtalks-accent, #104b54);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.drtalks-byline-link:hover {
+    color: var(--drtalks-accent, #104b54);
+    text-decoration: underline;
+}
+
+/* Where the names line jumps to: stop below a sticky site header */
+#drtalks-expert,
+.drtalks-guest-card[id] {
+    scroll-margin-top: calc(var(--drtalks-sticky-top, 80px) + 16px);
+}
+
 /* "All videos" above the title */
 .drtalks-back {
     margin: 0 0 4px;
@@ -377,15 +426,21 @@
     padding-top: 6px;
 }
 
+/* Search matches are tinted with the accent color. The plain gray line before
+   each color-mix() is for browsers that don't know color-mix(). */
 .drtalks-cue-row mark {
-    background: #fde68a;
+    background: #d9dedf;
+    background: color-mix(in srgb, var(--drtalks-accent, #104b54) 28%, #fff);
+    color: #1a1a1a;
     border-radius: 2px;
     padding: 0 1px;
 }
 
 .drtalks-cue-row.is-search-match {
-    background: #fef3c7;
-    outline: 2px solid #b45309;
+    background: #f2f3f3;
+    background: color-mix(in srgb, var(--drtalks-accent, #104b54) 8%, #fff);
+    outline: 2px solid var(--drtalks-accent, #104b54);
+    outline-offset: -2px;
 }
 
 .drtalks-chapter-row,
@@ -425,6 +480,7 @@
 .drtalks-chapter-row.is-active,
 .drtalks-cue-row.is-active {
     background: #eceeef;
+    background: color-mix(in srgb, var(--drtalks-accent, #104b54) 14%, #fff);
     color: #1a1a1a;
     font-weight: 600;
 }
@@ -736,10 +792,13 @@
 .drtalks-combo-option:hover,
 .drtalks-combo-option.is-active {
     background: #eceeef;
+    background: color-mix(in srgb, var(--drtalks-accent, #104b54) 14%, #fff);
 }
 
+/* The one that's picked: bold, with an accent bar on the left */
 .drtalks-combo-option[aria-selected="true"] {
     font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--drtalks-accent, #104b54);
 }
 
 .drtalks-combo-empty {

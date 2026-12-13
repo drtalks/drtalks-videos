@@ -17,6 +17,7 @@ $drtv_rows    = max( 1, (int) round( (int) get_option( 'drtalks_videos_per_page'
 $drtv_order   = get_option( 'drtalks_video_order', 'newest' ) === 'oldest' ? 'oldest' : 'newest';
 $drtv_style   = get_option( 'drtalks_video_template_style', 'video' ) === 'theme' ? 'theme' : 'video';
 $drtv_watch   = (bool) get_option( 'drtalks_show_watch_button', 1 );
+$drtv_byline  = drtalks_show_byline();
 $drtv_accent  = drtalks_accent_color();
 $drtv_short   = get_option( 'drtalks_description_mode', 'full' ) === 'short';
 $drtv_cta_txt = (string) get_option( 'drtalks_cta_text', '' );
@@ -108,6 +109,14 @@ $drtv_url     = home_url( '/' . $drtv_slug . '/' );
 				</div>
 				<div class="drtv-toggle">
 					<div>
+						<label class="drtv-strong" for="drtv-byline"><?php esc_html_e( 'Show who\'s in the video under the title', 'drtalks-videos' ); ?></label>
+						<p class="drtv-cap"><?php esc_html_e( 'Your name and any guests. Clicking a name jumps to that person\'s bio further down the page.', 'drtalks-videos' ); ?></p>
+					</div>
+					<input id="drtv-byline" name="show_byline" type="checkbox" role="switch" <?php checked( $drtv_byline ); ?>>
+				</div>
+
+				<div class="drtv-toggle">
+					<div>
 						<label class="drtv-strong" for="drtv-watch-button"><?php esc_html_e( 'Show a "Watch on DrTalks" link', 'drtalks-videos' ); ?></label>
 						<p class="drtv-cap"><?php esc_html_e( 'Links each video back to the original on DrTalks.com.', 'drtalks-videos' ); ?></p>
 					</div>
@@ -184,8 +193,10 @@ $drtv_url     = home_url( '/' . $drtv_slug . '/' );
 					<div class="drtv-pv-cols">
 						<div class="drtv-pv-main">
 							<i class="drtv-pv-title drtv-pv-blog-only"></i>
+							<div class="drtv-pv-byline drtv-pv-blog-only"><u></u><i class="w40"></i></div>
 							<b class="drtv-pv-player"><?php esc_html_e( 'Player', 'drtalks-videos' ); ?></b>
 							<i class="drtv-pv-title drtv-pv-video-only"></i>
+							<div class="drtv-pv-byline drtv-pv-video-only"><u></u><i class="w40"></i></div>
 							<div class="drtv-pv-meta"><i class="w40"></i><span class="drtv-pv-watch" id="drtv-pv-watch"><?php esc_html_e( 'Watch on DrTalks', 'drtalks-videos' ); ?></span></div>
 							<div class="drtv-pv-desc" id="drtv-pv-desc"><i></i><i></i><i class="w85"></i><i></i><i class="w55"></i></div>
 							<span class="drtv-pv-more" id="drtv-pv-more"><?php esc_html_e( 'Show more', 'drtalks-videos' ); ?></span>

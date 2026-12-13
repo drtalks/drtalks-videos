@@ -312,6 +312,9 @@ class DrTalks_Admin_Api {
 		$has_look        = isset( $_POST['accent_color'] );
 		$has_cta         = isset( $_POST['cta_text'], $_POST['cta_url'] );
 		$description     = isset( $_POST['description_mode'] ) ? sanitize_key( wp_unslash( $_POST['description_mode'] ) ) : '';
+		// Always sent as 1 or 0 by the current script; an older cached copy doesn't send it.
+		$has_byline      = isset( $_POST['show_byline'] );
+		$byline          = ! empty( $_POST['show_byline'] );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		if ( $archive_enabled ) {
@@ -351,6 +354,9 @@ class DrTalks_Admin_Api {
 		}
 		if ( in_array( $description, [ 'full', 'short' ], true ) ) {
 			update_option( 'drtalks_description_mode', $description );
+		}
+		if ( $has_byline ) {
+			update_option( 'drtalks_show_byline', $byline ? 1 : 0 );
 		}
 		if ( $has_cta ) {
 			update_option( 'drtalks_cta_text', $cta_text );
@@ -397,6 +403,7 @@ class DrTalks_Admin_Api {
 			'drtalks_last_sync_started_at',
 			'drtalks_selected_videos',
 			'drtalks_setup_done',
+			'drtalks_show_byline',
 			'drtalks_show_watch_button',
 			'drtalks_sync_schedule',
 			'drtalks_video_order',

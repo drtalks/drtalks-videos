@@ -404,19 +404,72 @@ function drtalks_render_single_video_content_video( int $post_id ): string {
 /**
  * Shared expert bio partial — used by both layout functions.
  */
-function drtalks_render_expert_bio( array $m ): void {
-	drtalks_get_template( 'partials/expert-bio.php', [ 'm' => $m ] );
+function drtalks_render_expert_bio( array $m, bool $anchor = false ): void {
+	drtalks_get_template( 'partials/expert-bio.php', [ 'm' => $m, 'anchor' => $anchor ] );
 }
 
 /**
  * Guest bios partial — renders one card per guest. Used by both layout functions
  * and the block. Renders nothing when the video has no guests.
  */
-function drtalks_render_guests( array $m ): void {
+function drtalks_render_guests( array $m, bool $anchor = false ): void {
 	if ( empty( $m['guests'] ) || ! is_array( $m['guests'] ) ) {
 		return;
 	}
-	drtalks_get_template( 'partials/guests.php', [ 'm' => $m ] );
+	drtalks_get_template( 'partials/guests.php', [ 'm' => $m, 'anchor' => $anchor ] );
+}
+
+/**
+ * Whether single video pages show the expert and guest names under the title.
+ * Appearance > "Show who's in the video under the title". On by default.
+ */
+function drtalks_show_byline(): bool {
+	return (bool) get_option( 'drtalks_show_byline', 1 );
+}
+
+/**
+ * Print the names line under the title on a single video page: the expert,
+ * then "with" and each guest. Each name jumps to that person's section further
+ * down the page (the ids come from partials/expert-bio.php and
+ * partials/guests.php when they are rendered with $anchor = true).
+ *
+ * Prints nothing when the setting is off or the video has no expert name.
+ */
+function drtalks_render_byline( array $m ): void {
+	if ( ! drtalks_show_byline() || empty( $m['expert_name'] ) ) {
+		return;
+	}
+
+	$expert = sprintf(
+		'<a class="drtalks-byline-link" href="#drtalks-expert">%s</a>',
+		esc_html( (string) $m['expert_name'] )
+	);
+
+	$guests = [];
+	$list   = isset( $m['guests'] ) && is_array( $m['guests'] ) ? array_values( $m['guests'] ) : [];
+	foreach ( $list as $i => $guest ) {
+		if ( empty( $guest['name'] ) ) {
+			continue;
+		}
+		$guests[] = sprintf(
+			'<a class="drtalks-byline-link" href="#drtalks-guest-%d">%s</a>',
+			$i + 1,
+			esc_html( (string) $guest['name'] )
+		);
+	}
+
+	$names = $expert;
+	if ( $guests ) {
+		/* translators: 1: expert name, 2: guest name or names. Both are links. */
+		$names = sprintf( __( '%1$s with %2$s', 'drtalks-videos' ), $expert, implode( ', ', $guests ) );
+	}
+
+	echo '<p class="drtalks-video-byline">';
+	if ( ! empty( $m['expert_photo'] ) ) {
+		printf( '<img class="drtalks-byline-photo" src="%s" alt="" width="28" height="28" loading="lazy">', esc_url( (string) $m['expert_photo'] ) );
+	}
+	echo '<span class="drtalks-byline-names">' . wp_kses( $names, [ 'a' => [ 'class' => [], 'href' => [] ] ] ) . '</span>';
+	echo '</p>';
 }
 
 /**

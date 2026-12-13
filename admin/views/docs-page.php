@@ -94,7 +94,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h3 id="appearance">Appearance</h3>
 			<ul>
 				<li><strong>Your video page</strong>: on or off, its address (<code>/podcast/</code> by default, also the base of each video's URL), heading, videos per row, rows per page, and newest or oldest first. Changing the address while videos are live asks you to confirm, because their URLs change.</li>
-				<li><strong>Single video</strong>: Video style (the default for new sites) or Blog style, the "Watch on DrTalks" link, <strong>Shorten long descriptions</strong> and <strong>Your Main Button</strong>.</li>
+				<li><strong>Single video</strong>: Video style (the default for new sites) or Blog style, the names under the title, the "Watch on DrTalks" link, <strong>Shorten long descriptions</strong> and <strong>Your Main Button</strong>.</li>
 				<li><strong>Accent Color</strong> for buttons, links and the current page number.</li>
 			</ul>
 			<p>Changes save as you make them. With the video page off, videos can still be placed with the block or a shortcode.</p>
@@ -196,7 +196,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</ul>
 			<p>The search request has no nonce on purpose: it is read-only, and a nonce printed into a cached page expires and breaks search for every visitor.</p>
 			<h3>A single video</h3>
-			<p>Both layouts show an "All videos" link, the title, the player, the publish date and length with the "Watch on DrTalks" link, the description, the button, the transcript and chapters, the expert, guests and a <strong>More videos</strong> row.</p>
+			<p>Both layouts show an "All videos" link, the title, the expert and guest names (each jumps to that person's bio further down), the player, the publish date and length with the "Watch on DrTalks" link, the description, the button, the transcript and chapters, the expert, guests and a <strong>More videos</strong> row.</p>
 			<ul>
 				<li><strong>The button</strong> comes from <strong>Appearance → Your Main Button</strong>, or from the video itself when it has its own (set on the Videos screen). A video's choice is stored as post meta (<code>_drtalks_cta_mode</code>, <code>_drtalks_cta_text</code>, <code>_drtalks_cta_url</code>) that the daily check never writes. <code>drtalks_get_video_cta( $post_id )</code> returns the button a video ends up with.</li>
 				<li><strong>Shorten long descriptions</strong> collapses the description in the browser (<code>assets/description.js</code>). The full text is always in the page's HTML, so search engines, screen readers and visitors without JavaScript get all of it.</li>

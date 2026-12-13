@@ -229,6 +229,10 @@
 .drtv .drtv-pv-cols { display: flex; gap: 14px; align-items: flex-start; }
 .drtv .drtv-pv-main { flex: 2; min-width: 0; display: flex; flex-direction: column; gap: 9px; align-items: stretch; }
 .drtv .drtv-pv-title { height: 10px !important; width: 60%; background: var(--drtv-ink-3) !important; }
+.drtv .drtv-pv-byline { display: flex; align-items: center; gap: 6px; }
+.drtv .drtv-pv-byline[hidden] { display: none; }
+.drtv .drtv-pv-byline u { flex: none; width: 14px; height: 14px; border-radius: 999px; background: var(--drtv-teal-100); }
+.drtv .drtv-pv-byline i { background: var(--drtv-pv-accent); }
 .drtv .drtv-pv-player { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; border-radius: 8px; background: #2a3335; color: #fafafa; font-size: 10px; letter-spacing: .8px; text-transform: uppercase; }
 .drtv .drtv-pv-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .drtv .drtv-pv-desc { display: flex; flex-direction: column; gap: 6px; }

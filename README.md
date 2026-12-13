@@ -76,7 +76,7 @@ There is no schedule setting. The check runs daily (`drtalks/sync_all_experts` a
 ### Appearance
 
 - **Your video page**: on or off, its address (`/podcast/` by default, also the base of each video's URL), heading, videos per row, rows per page, and newest or oldest first. Changing the address while videos are live asks you to confirm, because their URLs change.
-- **Single video**: Video style (the default for new sites) or Blog style, the "Watch on DrTalks" link, **Shorten long descriptions** and **Your Main Button**.
+- **Single video**: Video style (the default for new sites) or Blog style, the names under the title, the "Watch on DrTalks" link, **Shorten long descriptions** and **Your Main Button**.
 - **Accent Color**.
 
 Changes save as you make them. With the video page off, videos can still be placed with the block or a shortcode.
@@ -186,7 +186,7 @@ The search request (`wp_ajax_nopriv_drtalks_archive_search`) has no nonce on pur
 
 ### A single video
 
-Blog style and Video style both show: an "All videos" link, the title, the player, a row with the publish date, length and the "Watch on DrTalks" link, the description, **the button**, the transcript and chapters panel, the expert, guests, and a **More videos** row.
+Blog style and Video style both show: an "All videos" link, the title, the expert and guest names (each jumps to that person's bio further down), the player, a row with the publish date, length and the "Watch on DrTalks" link, the description, **the button**, the transcript and chapters panel, the expert, guests, and a **More videos** row.
 
 **Shorten long descriptions** (Appearance) shows the first four lines of the description with a "Show more" link. It is looks only: the full description is always in the page's HTML, and `assets/description.js` collapses it in the browser, so search engines, screen readers and visitors without JavaScript get all of it.
 

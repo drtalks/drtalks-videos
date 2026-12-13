@@ -985,6 +985,7 @@
 		var rows = $( '#drtv-rows' );
 		var order = $( '#drtv-video-order' );
 		var watch = $( '#drtv-watch-button' );
+		var byline = $( '#drtv-byline' );
 		var descShort = $( '#drtv-description-short' );
 		var ctaText = $( '#drtv-cta-text' );
 		var ctaUrl = $( '#drtv-cta-url' );
@@ -1043,6 +1044,9 @@
 			single.classList.toggle( 'is-video', style() === 'video' );
 			single.classList.toggle( 'is-blog', style() !== 'video' );
 			$( '#drtv-pv-watch' ).hidden = ! watch.checked;
+			Array.prototype.forEach.call( document.querySelectorAll( '.drtv-pv-byline' ), function ( el ) {
+				el.hidden = ! byline.checked;
+			} );
 			$( '#drtv-pv-desc' ).classList.toggle( 'is-short', descShort.checked );
 			$( '#drtv-pv-more' ).hidden = ! descShort.checked;
 			var cta = $( '#drtv-pv-cta' );
@@ -1071,6 +1075,7 @@
 				description_mode: descShort.checked ? 'short' : 'full',
 				cta_text: ctaText.value.trim(),
 				cta_url: ctaUrl.value.trim(),
+				show_byline: byline.checked ? 1 : 0,
 			};
 			if ( enabled.checked ) {
 				data.archive_enabled = 1;
@@ -1213,7 +1218,7 @@
 				saveAppearance( false );
 			} );
 		} );
-		[ watch, descShort ].forEach( function ( input ) {
+		[ watch, byline, descShort ].forEach( function ( input ) {
 			input.addEventListener( 'change', function () {
 				showPreview( 'single' );
 				preview();

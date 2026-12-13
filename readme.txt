@@ -39,7 +39,7 @@ Don't have a profile to connect, or only want a few videos? Skip that step and u
 DrTalks Videos in the sidebar has three screens.
 
 1. **Videos**: every video on your site, with search, a filter by expert and pages. Under each video you can build and copy its shortcode, **Hide** it, open it on DrTalks, or give it its own button. **Check now** looks for changes right away. **Grid shortcode** builds a shortcode for a grid of videos. The **Hidden** tab holds the videos you've hidden, each with **Bring back**.
-2. **Appearance**: turn your video page on or off, set its address and heading, how many videos show per row and per page, and newest or oldest first. Choose Video style (the default) or Blog style for single videos, show or hide the "Watch on DrTalks" link, shorten long descriptions, set your main button and pick an accent color. Changes save as you make them.
+2. **Appearance**: turn your video page on or off, set its address and heading, how many videos show per row and per page, and newest or oldest first. Choose Video style (the default) or Blog style for single videos, show or hide the names under the title and the "Watch on DrTalks" link, shorten long descriptions, set your main button and pick an accent color. Changes save as you make them.
 3. **Help**: short answers to common questions, the developer docs, and how to reach DrTalks support.
 
 **Staying in sync**

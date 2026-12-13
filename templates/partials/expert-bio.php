@@ -8,6 +8,8 @@
  *
  * @var array $m Video meta from drtalks_get_video_meta(). Renders nothing when
  *               $m['expert_name'] is empty.
+ * @var bool  $anchor True on single video pages: adds id="drtalks-expert" so the
+ *               names line under the title can jump here.
  *
  * @package DrTalksVideos
  */
@@ -20,7 +22,7 @@ if ( empty( $m['expert_name'] ) ) {
 	return;
 }
 ?>
-<div class="drtalks-expert-bio">
+<div class="drtalks-expert-bio"<?php if ( ! empty( $anchor ) ) : ?> id="drtalks-expert"<?php endif; ?>>
 	<h2 class="drtalks-expert-heading"><?php esc_html_e( 'About the Expert', 'drtalks-videos' ); ?></h2>
 	<div class="drtalks-expert-card">
 		<?php if ( $m['expert_photo'] ) : ?>

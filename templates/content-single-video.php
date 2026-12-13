@@ -2,7 +2,7 @@
 /**
  * Single-video body — "video" layout (Video style: two columns).
  *
- * Left: player, title, details row, description, button, expert, guests.
+ * Left: player, title, names line, details row, description, button, expert, guests.
  * Right: transcript and chapters, as tall as the screen allows.
  * Below both: more videos.
  *
@@ -42,6 +42,8 @@ $drtalks_has_panel = $m['chapters'] || $m['cues'] || $m['transcript'];
 
 				<h1 class="drtalks-video-title"><?php echo esc_html( get_the_title( $post_id ) ); ?></h1>
 
+				<?php drtalks_render_byline( $m ); ?>
+
 				<?php drtalks_render_meta_row( $m, $show_watch ); ?>
 
 				<?php if ( $m['description'] ) : ?>
@@ -52,9 +54,9 @@ $drtalks_has_panel = $m['chapters'] || $m['cues'] || $m['transcript'];
 
 				<?php drtalks_render_cta( $m ); ?>
 
-				<?php drtalks_render_expert_bio( $m ); ?>
+				<?php drtalks_render_expert_bio( $m, true ); ?>
 
-				<?php drtalks_render_guests( $m ); ?>
+				<?php drtalks_render_guests( $m, true ); ?>
 
 			</div>
 
