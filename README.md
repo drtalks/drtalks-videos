@@ -421,6 +421,18 @@ Advanced: the resolved path for any template can be filtered via `drtalks_locate
 
 ---
 
+## Install reporting
+
+Once the site is connected (`DrTalks_Admin_Page::needs_setup()` is false), `DrTalks_Install_Ping` posts to `{DRTALKS_API_URL}/plugin-installs/ping` with the site URL, plugin version, WordPress and PHP versions and an event: `activate` (first ping), `update` (any of those versions or the site URL changed), `heartbeat` (daily, with the daily check) or `deactivate`. Requests are non-blocking. DrTalks.com lists the results under `Tools → Plugin Installs`.
+
+To turn it off:
+
+```php
+add_filter( 'drtalks_videos_send_install_ping', '__return_false' );
+```
+
+---
+
 ## Uninstall
 
 Deleting the plugin from `Plugins → Installed Plugins` removes the plugin's files only. The plugin has no uninstall cleanup, so the following stay in the database and are picked up again if the plugin is reinstalled:

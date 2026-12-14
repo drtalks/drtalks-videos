@@ -12,26 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class DrTalks_Ajax {
 
 	public static function init(): void {
-		// Log all DrTalks AJAX calls when debug is enabled.
-		add_action( 'wp_ajax_drtalks_search_videos',      static function() { DrTalks_Debug::log_ajax( 'drtalks_search_videos' ); } );
-		add_action( 'wp_ajax_drtalks_search_experts',     static function() { DrTalks_Debug::log_ajax( 'drtalks_search_experts' ); } );
-		add_action( 'wp_ajax_drtalks_load_expert_videos', static function() { DrTalks_Debug::log_ajax( 'drtalks_load_expert_videos' ); } );
-		add_action( 'wp_ajax_drtalks_import_video',       static function() { DrTalks_Debug::log_ajax( 'drtalks_import_video' ); } );
-		add_action( 'wp_ajax_drtalks_save_settings',      static function() { DrTalks_Debug::log_ajax( 'drtalks_save_settings' ); } );
-		add_action( 'wp_ajax_drtalks_add_video',          static function() { DrTalks_Debug::log_ajax( 'drtalks_add_video' ); } );
-		add_action( 'wp_ajax_drtalks_remove_video',       static function() { DrTalks_Debug::log_ajax( 'drtalks_remove_video' ); } );
-		add_action( 'wp_ajax_drtalks_add_expert',         static function() { DrTalks_Debug::log_ajax( 'drtalks_add_expert' ); } );
-		add_action( 'wp_ajax_drtalks_remove_expert',      static function() { DrTalks_Debug::log_ajax( 'drtalks_remove_expert' ); } );
-		add_action( 'wp_ajax_drtalks_sync_expert_now',    static function() { DrTalks_Debug::log_ajax( 'drtalks_sync_expert_now' ); } );
-		add_action( 'wp_ajax_drtalks_fetch_missing_videos', static function() { DrTalks_Debug::log_ajax( 'drtalks_fetch_missing_videos' ); } );
-		add_action( 'wp_ajax_drtalks_get_sync_status',        static function() { DrTalks_Debug::log_ajax( 'drtalks_get_sync_status' ); } );
-		add_action( 'wp_ajax_drtalks_global_sync_status',     static function() { DrTalks_Debug::log_ajax( 'drtalks_global_sync_status' ); } );
-		add_action( 'wp_ajax_drtalks_hide_video',         static function() { DrTalks_Debug::log_ajax( 'drtalks_hide_video' ); } );
-		add_action( 'wp_ajax_drtalks_trash_video',        static function() { DrTalks_Debug::log_ajax( 'drtalks_trash_video' ); } );
-		add_action( 'wp_ajax_drtalks_unhide_video',       static function() { DrTalks_Debug::log_ajax( 'drtalks_unhide_video' ); } );
-		add_action( 'wp_ajax_drtalks_get_orphans',        static function() { DrTalks_Debug::log_ajax( 'drtalks_get_orphans' ); } );
-		add_action( 'wp_ajax_drtalks_delete_orphans',     static function() { DrTalks_Debug::log_ajax( 'drtalks_delete_orphans' ); } );
-
 		// Existing handlers.
 		add_action( 'wp_ajax_drtalks_search_videos',      [ __CLASS__, 'search_videos' ] );
 		add_action( 'wp_ajax_drtalks_search_experts',     [ __CLASS__, 'search_experts' ] );
@@ -66,6 +46,10 @@ class DrTalks_Ajax {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( 'Forbidden', 403 );
 		}
+
+		// Debug logging (DRTALKS_DEBUG) runs only here, once the request has
+		// passed the nonce and capability checks above.
+		DrTalks_Debug::log_ajax( (string) preg_replace( '/^wp_ajax_/', '', (string) current_action() ) );
 	}
 
 	// --- Existing handlers ---------------------------------------------------

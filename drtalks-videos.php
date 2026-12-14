@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  DrTalks Videos
  * Description:  Sync and embed DrTalks expert videos on any WordPress site.
- * Version:      1.3.1
+ * Version:      1.3.2
  * Author:       DrTalks
  * Author URI:   https://drtalks.com
  * License:      GPL-2.0-or-later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DRTALKS_VIDEOS_VERSION', '1.3.1' );
+define( 'DRTALKS_VIDEOS_VERSION', '1.3.2' );
 define( 'DRTALKS_VIDEOS_FILE', __FILE__ );
 define( 'DRTALKS_VIDEOS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRTALKS_VIDEOS_URL', plugin_dir_url( __FILE__ ) );
@@ -57,6 +57,7 @@ require_once DRTALKS_VIDEOS_DIR . 'includes/class-seo.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-divi-compat.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-touchpoints.php';
 require_once DRTALKS_VIDEOS_DIR . 'includes/class-rest.php';
+require_once DRTALKS_VIDEOS_DIR . 'includes/class-install-ping.php';
 
 register_activation_hook( __FILE__, 'drtalks_videos_activate' );
 register_deactivation_hook( __FILE__, 'drtalks_videos_deactivate' );
@@ -73,6 +74,7 @@ function drtalks_videos_activate(): void {
 }
 
 function drtalks_videos_deactivate(): void {
+	DrTalks_Install_Ping::on_deactivation();
 	if ( class_exists( 'DrTalks_Scheduler' ) ) {
 		DrTalks_Scheduler::unschedule_recurring();
 	}
@@ -102,6 +104,7 @@ DrTalks_Scheduler::init();
 DrTalks_Divi_Compat::init();
 DrTalks_Touchpoints::init();
 DrTalks_Rest::init();
+DrTalks_Install_Ping::init();
 
 // Ensure the Action Scheduler recurring action is always registered.
 add_action( 'init', [ 'DrTalks_Scheduler', 'ensure_recurring_scheduled' ], 20 );

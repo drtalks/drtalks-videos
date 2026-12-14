@@ -125,21 +125,31 @@ class DrTalks_Debug {
 	}
 
 	/**
-	 * Log an AJAX handler entry (action + redacted POST data).
+	 * Log an admin AJAX request (action + trimmed POST data).
+	 *
+	 * Called from the handlers' security gate after it has passed. The nonce and
+	 * capability are checked again here, so a request that is not from an
+	 * administrator with a valid nonce is never written to the log, whoever
+	 * calls this.
 	 */
 	public static function log_ajax( string $action ): void {
 		if ( ! self::enabled() ) {
 			return;
 		}
+		if ( ! check_ajax_referer( 'drtalks_admin_nonce', 'nonce', false ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
 		$safe = [];
-		foreach ( $_POST as $k => $v ) { // phpcs:ignore WordPress.Security.NonceVerification -- logging only (DRTALKS_DEBUG); the real handler verifies the nonce.
+		foreach ( wp_unslash( $_POST ) as $k => $v ) {
+			$k = sanitize_key( (string) $k );
 			if ( $k === 'nonce' ) {
 				$safe[ $k ] = '***';
 			} else {
 				$safe[ $k ] = is_string( $v ) ? substr( sanitize_text_field( $v ), 0, 100 ) : gettype( $v );
 			}
 		}
-		self::info( "AJAX: $action", $safe );
+		self::info( 'AJAX: ' . sanitize_key( $action ), $safe );
 	}
 
 	// -------------------------------------------------------------------------
