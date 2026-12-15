@@ -423,7 +423,9 @@ Advanced: the resolved path for any template can be filtered via `drtalks_locate
 
 ## Install reporting
 
-Once the site is connected (`DrTalks_Admin_Page::needs_setup()` is false), `DrTalks_Install_Ping` posts to `{DRTALKS_API_URL}/plugin-installs/ping` with the site URL, plugin version, WordPress and PHP versions and an event: `activate` (first ping), `update` (any of those versions or the site URL changed), `heartbeat` (daily, with the daily check) or `deactivate`. Requests are non-blocking. DrTalks.com lists the results under `Tools → Plugin Installs`.
+Only after the site owner opts in, and once the site is connected (`DrTalks_Admin_Page::needs_setup()` is false), `DrTalks_Install_Ping` posts to `{DRTALKS_API_URL}/plugin-installs/ping` with the site URL, plugin version, WordPress and PHP versions and an event: `activate` (first ping), `update` (any of those versions or the site URL changed), `heartbeat` (daily, with the daily check) or `deactivate`. Requests are non-blocking. DrTalks.com lists the results under `Tools → Plugin Installs`.
+
+Opting in: until the `drtalks_videos_share_versions` option is `yes` or `no`, every plugin screen (Videos, Appearance, Help) shows only the Before You Start question, with Share and Skip. Share saves `yes`, Skip saves `no`, and nothing is sent unless it is `yes`. The answer can be changed with the Sharing switch at the bottom of Appearance. Both post to `admin-post.php?action=drtalks_videos_share`.
 
 To turn it off:
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  DrTalks Videos
  * Description:  Sync and embed DrTalks expert videos on any WordPress site.
- * Version:      1.3.2
+ * Version:      1.3.3
  * Author:       DrTalks
  * Author URI:   https://drtalks.com
  * License:      GPL-2.0-or-later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DRTALKS_VIDEOS_VERSION', '1.3.2' );
+define( 'DRTALKS_VIDEOS_VERSION', '1.3.3' );
 define( 'DRTALKS_VIDEOS_FILE', __FILE__ );
 define( 'DRTALKS_VIDEOS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRTALKS_VIDEOS_URL', plugin_dir_url( __FILE__ ) );

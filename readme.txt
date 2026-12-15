@@ -4,7 +4,7 @@ Tags: video, embed, shortcode, block, transcript
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.3.2
+Stable tag: 1.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -130,11 +130,11 @@ Videos are shown in an iframe loaded from the embed URL supplied by the DrTalks 
 
 **Install reporting (account.drtalks.com)**
 
-Once a DrTalks profile is connected, the plugin tells DrTalks which sites run it, so DrTalks knows which versions are in use and can support them. Nothing is sent before a profile is connected.
+Only if the site owner agrees, the plugin tells DrTalks which sites run it, so DrTalks knows which versions are in use and can support them. The plugin's first screen asks, with Share and Skip. Nothing is sent unless Share is chosen, and it can be turned off at any time with the "Share plugin and site version with DrTalks" switch under DrTalks Videos → Appearance.
 
 * What is sent: your site's address, the plugin version, the WordPress and PHP versions, and whether the plugin was just connected, updated, checked in or deactivated. No account credentials, content or visitor data are sent.
 * Where: `https://account.drtalks.com/wp-json/drtalks/v1/plugin-installs/ping` (or the `DRTALKS_API_URL` you set).
-* When: when a profile is first connected, after the plugin, WordPress or PHP is updated, once a day with the daily check, and when the plugin is deactivated.
+* When: once sharing is on and a profile is connected, right away, after the plugin, WordPress or PHP is updated, once a day with the daily check, and when the plugin is deactivated.
 
 DrTalks terms of service: https://drtalks.com/terms-of-service
 DrTalks privacy policy: https://drtalks.com/privacy-policy
@@ -198,6 +198,9 @@ Deleting the plugin removes its files only. Your video posts and settings stay i
 
 == Changelog ==
 
+= 1.3.3 =
+* Changed: sharing your plugin and site version with DrTalks is now off until you agree. The plugin's first screen asks, with Share and Skip, and a Sharing switch under Appearance lets you change it later. Nothing is sent until you choose Share.
+
 = 1.3.2 =
 * New: once a profile is connected, the plugin tells DrTalks which version this site runs (site address, plugin, WordPress and PHP versions). See External services.
 * Security: the optional debug log (off unless DRTALKS_DEBUG is set) now records an admin request only after its nonce and the administrator capability have been checked.
@@ -238,6 +241,9 @@ Deleting the plugin removes its files only. Your video posts and settings stay i
 * Initial release on WordPress.org.
 
 == Upgrade Notice ==
+
+= 1.3.3 =
+Asks before sharing your plugin and site version with DrTalks. Nothing is sent unless you choose Share.
 
 = 1.3.1 =
 Needs WordPress 6.9 or newer. Videos from a newly connected profile now show on your site as they sync.

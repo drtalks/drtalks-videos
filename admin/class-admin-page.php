@@ -114,6 +114,13 @@ class DrTalks_Admin_Page {
 			return;
 		}
 
+		// Until the share question is answered, every screen shows only that
+		// question: styles, no app script.
+		if ( ! DrTalks_Install_Ping::answered() ) {
+			wp_enqueue_style( 'drtalks-admin-app', DRTALKS_VIDEOS_URL . 'admin/css/app.css', [], DRTALKS_VIDEOS_VERSION );
+			return;
+		}
+
 		wp_enqueue_style( 'drtalks-admin-app', DRTALKS_VIDEOS_URL . 'admin/css/app.css', [], DRTALKS_VIDEOS_VERSION );
 		wp_enqueue_script( 'drtalks-admin-app', DRTALKS_VIDEOS_URL . 'admin/js/app.js', [], DRTALKS_VIDEOS_VERSION, true );
 
@@ -225,6 +232,10 @@ class DrTalks_Admin_Page {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		if ( ! DrTalks_Install_Ping::answered() ) {
+			require DRTALKS_VIDEOS_DIR . 'admin/views/share.php';
+			return;
+		}
 		$view = self::videos_view();
 		require DRTALKS_VIDEOS_DIR . 'admin/views/' . ( $view === 'videos' ? 'videos.php' : 'connect.php' );
 	}
@@ -233,11 +244,19 @@ class DrTalks_Admin_Page {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		if ( ! DrTalks_Install_Ping::answered() ) {
+			require DRTALKS_VIDEOS_DIR . 'admin/views/share.php';
+			return;
+		}
 		require DRTALKS_VIDEOS_DIR . 'admin/views/appearance.php';
 	}
 
 	public static function render_help(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( ! DrTalks_Install_Ping::answered() ) {
+			require DRTALKS_VIDEOS_DIR . 'admin/views/share.php';
 			return;
 		}
 		require DRTALKS_VIDEOS_DIR . 'admin/views/help.php';

@@ -215,6 +215,24 @@ $drtv_url     = home_url( '/' . $drtv_slug . '/' );
 			<p class="drtv-cap"><?php esc_html_e( 'Updates as you type. Your theme sets the fonts.', 'drtalks-videos' ); ?></p>
 		</aside>
 	</div>
+
+	<form class="drtv-card drtv-stack drtv-stack--tight" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<input type="hidden" name="action" value="<?php echo esc_attr( DrTalks_Install_Ping::SHARE_ACTION ); ?>">
+		<input type="hidden" name="back" value="<?php echo esc_attr( DrTalks_Admin_Page::SLUG_APPEARANCE ); ?>">
+		<?php wp_nonce_field( DrTalks_Install_Ping::SHARE_ACTION ); ?>
+		<h2 class="drtv-h2"><?php esc_html_e( 'Sharing', 'drtalks-videos' ); ?></h2>
+		<div class="drtv-toggle">
+			<div>
+				<label class="drtv-strong" for="drtv-share-versions"><?php esc_html_e( 'Share plugin and site version with DrTalks', 'drtalks-videos' ); ?></label>
+				<p class="drtv-cap">
+					<?php esc_html_e( 'Sends your site address and your plugin, WordPress and PHP versions, so we know which versions are in use. No content, visitor or customer data.', 'drtalks-videos' ); ?>
+					<a href="https://drtalks.com/privacy-policy" target="_blank" rel="noopener"><?php esc_html_e( 'Privacy policy', 'drtalks-videos' ); ?></a>
+				</p>
+			</div>
+			<input id="drtv-share-versions" type="checkbox" role="switch" name="share" value="yes" <?php checked( DrTalks_Install_Ping::sharing() ); ?>>
+		</div>
+		<div><button type="submit" class="drtv-btn"><?php esc_html_e( 'Save sharing choice', 'drtalks-videos' ); ?></button></div>
+	</form>
 </div>
 
 <?php require DRTALKS_VIDEOS_DIR . 'admin/views/partial-confirm.php'; ?>
